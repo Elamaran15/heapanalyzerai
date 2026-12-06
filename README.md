@@ -52,7 +52,7 @@ nothing is sent unless you connect an AI and approve exactly what goes out.
 
 ### Desktop app (Windows 10/11)
 
-1. Download `Heap-Analyzer AI_<version>_x64-setup.exe` from the [latest release](https://github.com/Elamaran15/heapanalyzerai/releases/latest).
+1. Download `Heap-Analyzer.AI_<version>_x64-setup.exe` from the [latest release](https://github.com/Elamaran15/heapanalyzerai/releases/latest).
 2. Run it and start **Heap-Analyzer AI** from the Start menu. Windows 11 already has the WebView2 runtime it needs.
 
 Each release also contains a portable `heap-analyzer-ai.exe`, the `heapai.exe` CLI, and `SHA256SUMS.txt`. Builds are not
