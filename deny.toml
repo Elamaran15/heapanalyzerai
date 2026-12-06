@@ -29,9 +29,6 @@ allow-wildcard-paths = true
 
 [advisories]
 ignore = [
-    # Unmaintained, not vulnerable; only via tauri -> gtk on Linux (we ship Windows); no upgrade exists.
-    # CI's cargo-deny reports it as not encountered (a warning); local runs still match it.
-    { id = "RUSTSEC-2024-0370", reason = "tauri Linux gtk stack only; no fix available" },
     # Unmaintained, not vulnerable; a non-optional dep of rmcp (the MCP SDK); no upgrade exists.
     { id = "RUSTSEC-2026-0543", reason = "chrono via rmcp; no fix available" },
 ]
