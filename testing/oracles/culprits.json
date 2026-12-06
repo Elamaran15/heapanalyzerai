@@ -1,0 +1,15 @@
+{
+ "_doc": "Planted culprits per LeakLab scenario (testing/fixtures/java). Each inner list is one culprit; naming any class in it counts as a hit. Duplicate strings are waste, not a culprit.",
+ "mixed": [
+  ["com.example.leaks.cache.CatalogCache", "com.example.leaks.cache.CatalogEntry"],
+  ["com.example.leaks.repo.PriceRuleRepository"],
+  ["com.example.leaks.tl.ScratchContext", "com.example.leaks.tl.ScratchContextHolder"],
+  ["com.example.leaks.sql.BufferedRow", "com.example.leaks.sql.BufferedResultSet", "com.example.leaks.sql.InvoiceQuery"],
+  ["com.example.leaks.http.EndpointMetadata", "com.example.leaks.http.CallHandler", "com.example.leaks.http.ClientFactory"],
+  ["com.example.leaks.worker.BatchWorker"]
+ ],
+ "download": [
+  ["com.example.leaks.download.ReportDownloader", "java.io.ByteArrayOutputStream"]
+ ],
+ "healthy": []
+}

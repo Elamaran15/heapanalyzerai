@@ -1,0 +1,78 @@
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1.5px solid var(--edge);
+  background: var(--green);
+  color: var(--fg);
+}
+/* A rule's guess and an AI's claim keep the dashed edge that tells them apart from a fact. */
+.tag-rule { border-style: dashed; background: var(--orange); }
+.tag-ai { border-style: dashed; background: var(--violet); }
+.cite {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  margin: 0 2px;
+  border-radius: var(--radius-chip);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font: 11.5px var(--font-mono);
+  color: var(--fg-dim);
+  cursor: pointer;
+}
+.cite:hover { border-color: var(--you); color: var(--fg); }
+.cite:focus-visible { outline: 2px solid var(--you); outline-offset: 1px; }
+.claim { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
+.claim p { margin: 0; }
+.masked-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 6px;
+  border-radius: var(--radius-chip);
+  border: 1px dashed var(--fg-dim);
+  background: var(--panel);
+  color: var(--fg);
+  font-size: 12px;
+}
+.confirm {
+  max-width: 28rem;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--fg);
+}
+.confirm::backdrop { background: rgb(0 0 0 / 0.5); }
+.confirm h2 { margin: 0 0 8px; font-size: 16px; }
+.term {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+.term:focus-visible { outline: 2px solid var(--you); outline-offset: 1px; }
+.term-pop {
+  position: fixed;
+  z-index: 60;
+  width: max-content;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--fg);
+  font: 13px/1.45 var(--font-ui);
+  font-weight: 400;
+  white-space: normal;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
+}
+.term-pop strong { display: block; margin-bottom: 2px; }

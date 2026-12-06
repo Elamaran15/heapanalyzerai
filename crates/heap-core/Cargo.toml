@@ -1,0 +1,21 @@
+[package]
+name = "heap-core"
+description = "Heap-Analyzer AI engine: HPROF parsing, object index, size model, threads"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# The in-memory HPROF builder, for other crates' tests only.
+testdump = []
+
+[dependencies]
+memmap2.workspace = true
+privacy.workspace = true
+rayon.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

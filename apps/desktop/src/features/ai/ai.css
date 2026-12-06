@@ -1,0 +1,262 @@
+/* AI connections, egress dialog and assessment badges. Tokens only. */
+.ai-badge { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ai-prov { font-size: 11.5px; color: var(--fg-dim); }
+.ai-chip { cursor: default; }
+.ai-chip:hover { border-color: var(--line); color: var(--fg-dim); }
+.egress { max-width: 36rem; }
+.egress dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 8px 0; }
+.egress dt { color: var(--fg-dim); }
+.egress pre { max-height: 16rem; overflow: auto; padding: 8px; border: 1px solid var(--line); font: 12px var(--font-mono); white-space: pre-wrap; word-break: break-all; }
+.ai-form { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; align-items: center; margin-top: 12px; }
+.ai-conn { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ai-question { display: block; width: 100%; margin-top: 4px; padding: 4px 8px; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius-chip); }
+.ai-turn { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ai-q { font-weight: 600; white-space: pre-wrap; }
+
+/* AI screen: status line, saved connection cards, then the "where may facts go" question. */
+.ai-panel {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+.ai-status {
+  margin: 8px 0 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--fg-faint);
+  border-radius: var(--radius-pop);
+  background: var(--panel);
+}
+.ai-status-warn {
+  border-left-color: var(--heat-1);
+}
+.ai-status-ready {
+  border-left-color: var(--you);
+}
+.ai-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.ai-card {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--card-shadow);
+}
+.ai-card[data-active] {
+  border: 1.5px solid var(--edge);
+}
+.ai-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ai-card-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px 14px;
+  margin: 8px 0 10px;
+  font-size: 12px;
+}
+.ai-card-facts dt {
+  color: var(--fg-dim);
+}
+.ai-card-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ai-where {
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+}
+.ai-where-q {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.ai-where-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 10px;
+}
+.ai-where-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  cursor: pointer;
+  font-size: 12px;
+  transition: border-color var(--motion-fast) ease, background-color var(--motion-fast) ease;
+}
+.ai-where-card strong {
+  font-size: 13px;
+}
+.ai-where-card[data-checked] {
+  border: 1.5px solid var(--edge);
+  background: color-mix(in srgb, var(--green) 45%, var(--panel));
+}
+.ai-where-card:has(input:focus-visible) {
+  outline: 2px solid var(--you);
+  outline-offset: 2px;
+}
+.ai-where-card input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.ai-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ai-options li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ai-note {
+  margin: 10px 0 0;
+  color: var(--fg-dim);
+}
+
+/* Rebuilt AI screen: one choice, then a checklist, then the chat. */
+.ai-setup > p:first-child {
+  margin: 8px 0 16px;
+}
+.ai-ways {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ai-ways legend {
+  margin-bottom: 8px;
+}
+.ai-way {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  cursor: pointer;
+}
+.ai-way[data-checked] {
+  border: 1.5px solid var(--edge);
+}
+.ai-way input {
+  margin-top: 3px;
+}
+.ai-found {
+  margin-left: 8px;
+}
+.ai-check {
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+.ai-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ai-checklist li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.ai-ready {
+  margin: 8px 0 16px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--you);
+  border-radius: var(--radius-pop);
+  background: var(--panel);
+}
+.ai-suggest {
+  height: auto;
+  padding: 4px 10px;
+  white-space: normal;
+  text-align: left;
+}
+.ai-dev summary,
+.ai-advanced summary {
+  cursor: pointer;
+  color: var(--fg-dim);
+}
+.ai-advanced {
+  grid-column: 1 / -1;
+}
+
+/* Full AI analysis report */
+.ai-report-body h3 { font-weight: 600; margin: 1rem 0 0.25rem; }
+.ai-report-issue { border-top: 1px solid var(--line); padding-top: 0.5rem; margin-top: 0.75rem; }
+.ai-report-sec h4 { font-weight: 600; font-size: 0.9rem; margin: 0.5rem 0 0.25rem; }
+.ai-report-flow { list-style: decimal; padding-left: 1.5rem; }
+.ai-report [role="tab"][aria-selected="true"] { text-decoration: underline; text-underline-offset: 4px; }
+.rp-preview.ai-report-body { height: 55vh; white-space: normal; font: inherit; background: transparent; color: inherit; padding: 8px 12px; }
+
+/* Zero-setup AI home: one centred card per state (ready, not ready, nothing installed), questions below. */
+.ai-center { text-align: center; padding: 48px 16px; }
+.ai-card { max-width: 34rem; margin: 0 auto; padding: 24px 28px; border: 1px solid var(--edge); border-radius: var(--radius-card); background: var(--panel); display: flex; flex-direction: column; gap: 10px; }
+.ai-card h3 { font: 700 18px/1.3 var(--font-display); margin: 0; }
+.ai-card p { margin: 0; }
+.ai-card-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 4px; }
+.ai-card-foot, .ai-card > button { align-self: center; }
+.ai-hero { text-align: center; align-items: center; }
+.ai-hero-mark { color: var(--ai, var(--you)); }
+.ai-run { height: 40px; padding: 0 20px; font-size: 14px; margin-top: 6px; }
+.ai-meta { color: var(--fg-dim); }
+.btn-link { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; }
+.btn-link:hover { color: var(--fg); }
+.ai-steps { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ai-steps li { display: flex; gap: 10px; align-items: flex-start; }
+.ai-steps li svg { flex: none; margin-top: 2px; }
+.ai-steps li[data-state="done"] svg { color: var(--green); }
+.ai-steps li[data-state="now"] { font-weight: 600; }
+.ai-steps li[data-state="next"] { color: var(--fg-faint); }
+.ai-spin { animation: ai-spin 1s linear infinite; }
+@keyframes ai-spin { to { transform: rotate(360deg); } }
+.ai-bar { height: 4px; border-radius: 2px; background: var(--raised); overflow: hidden; }
+.ai-bar span { display: block; width: 35%; height: 100%; border-radius: 2px; background: var(--ai, var(--you)); animation: ai-slide 1.6s ease-in-out infinite; }
+@keyframes ai-slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+@media (prefers-reduced-motion: reduce) { .ai-spin, .ai-bar span { animation: none; } .ai-bar span { width: 100%; opacity: 0.5; } }
+.ai-ask { max-width: 34rem; margin: 32px auto 0; }
+.ai-rate { max-width: 34rem; margin: 12px auto 0; text-align: center; }
+
+/* The AI report tab: issues on the left, the detail beside them; stacked in a narrow pane. */
+.ai-report-page { max-width: 72rem; margin: 0 auto; padding: 24px; }
+.ai-report-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; margin-bottom: 16px; }
+.ai-report-head h1 { font: 700 22px/1.2 var(--font-display); margin: 0 0 4px; }
+.ai-seg { display: inline-flex; border: 1px solid var(--edge); border-radius: var(--radius-pop); overflow: hidden; }
+.ai-seg button { padding: 4px 12px; font: 500 13px/1.4 var(--font-ui); }
+.ai-seg button[aria-pressed="true"] { background: var(--select); }
+.ai-report-grid { display: grid; grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr); gap: 24px; }
+.ai-report-nav ol { list-style: none; margin: 0; padding: 0; position: sticky; top: 0; display: flex; flex-direction: column; gap: 2px; }
+.ai-report-nav a { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 6px; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.ai-report-nav a:hover, .ai-report-nav a:focus-visible { background: var(--raised); }
+.ai-report-md { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 var(--font-mono); padding: 12px 16px; border: 1px solid var(--hairline); border-radius: 6px; }
+@container (max-width: 44rem) { .ai-report-grid { grid-template-columns: minmax(0, 1fr); } .ai-report-nav ol { position: static; } }
+@media (max-width: 900px) { .ai-report-grid { grid-template-columns: minmax(0, 1fr); } .ai-report-nav ol { position: static; } }

@@ -1,0 +1,49 @@
+[workspace]
+resolver = "3"
+members = ["crates/heap-core", "crates/heap-ingest", "crates/heapai", "apps/desktop/src-tauri", "crates/privacy", "crates/code-index", "crates/report", "crates/ai-core"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+heap-core = { path = "crates/heap-core" }
+heap-ingest = { path = "crates/heap-ingest" }
+anyhow = "1.0.104"
+clap = { version = "4.6.7", features = ["derive"] }
+flate2 = { version = "1.1.10", default-features = false, features = ["rust_backend"] }
+memmap2 = "0.9.12"
+rayon = "1.12.0"
+rmcp = { version = "3.9.0", features = ["server", "transport-io"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11.1"
+# Git over HTTPS only (native-tls = schannel on Windows); no curl, no default features.
+gix = { version = "0.91.0", default-features = false, features = ["blocking-http-transport-reqwest-native-tls", "worktree-mutation", "sha1"] }
+# PAT storage: keyring-core plus the OS store directly (keyring's v1 facade pulls unmaintained zbus on Linux).
+keyring-core = "1.0.1"
+windows-native-keyring-store = "1.1.0"
+apple-native-keyring-store = { version = "1.0.2", default-features = false, features = ["keychain"] }
+sysinfo = { version = "0.40.0", default-features = false, features = ["system", "disk"] }
+tar = { version = "0.4.46", default-features = false }
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "io-std"] }
+zip = { version = "9.1.3", default-features = false, features = ["deflate-flate2"] }
+privacy = { path = "crates/privacy", default-features = false }
+regex = "1.13.1"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+code-index = { path = "crates/code-index" }
+report = { path = "crates/report" }
+tree-sitter = "0.27.1"
+tree-sitter-java = "0.23.5"
+ai-core = { path = "crates/ai-core" }
+keyring = { version = "3.6", features = ["windows-native"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "json", "native-tls"] }
+# Already in the tree via tokio; used directly to check who owns the MCP approval pipe.
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Pipes", "Win32_System_Threading"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 4

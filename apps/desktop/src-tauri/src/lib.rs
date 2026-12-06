@@ -1,0 +1,1637 @@
+//! Heap-Analyzer AI desktop shell.
+//!
+//! The web UI talks to the engine through Tauri IPC commands only — the app opens
+//! no network port (doc 03 v2 §3.1, PRD FR-SEC-10). Heavy work runs on blocking
+//! threads so the window stays responsive.
+
+mod ai;
+mod frame_detail;
+mod mcp_gate;
+mod source_set;
+mod sources;
+
+// Release builds must come from `pnpm tauri build`; a plain `cargo build --release`
+// would load the UI from the dev server (localhost:1420) and show an error page.
+#[cfg(all(dev, not(debug_assertions)))]
+compile_error!(
+    "build the desktop app with `pnpm tauri build` (plain cargo release builds don't embed the UI)"
+);
+
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+
+use heap_core::FindingReport;
+use heap_core::inspect::{FieldPage, HistogramPage, HistogramQuery, ObjectSummary};
+use heap_core::search::{SearchHit, SearchQuery, rank};
+use heap_core::threads::{ThreadOverview, ThreadStack};
+use heap_core::{
+    DominatorPage, HeapDump, HistogramRow, Report, RetainedSize, RetentionPaths, ThreadInfo,
+};
+use heap_ingest::git;
+use heap_ingest::precheck::{DumpCard, RamInfo};
+use heap_ingest::sources::{self as ingest_sources, Source, SourceSpec};
+use heap_ingest::{ErrorKind, IngestError, IngestOptions, IngestStage, Limits};
+use privacy::audit::{AuditEvent, AuditKind, Channel, audit, audit_global};
+use privacy::purge::{auto_purge, secure_delete, sweep_scratch};
+use privacy::settings::{self, Settings};
+use privacy::workspace::{self, Workspace};
+use report::{Format, Preset};
+use serde::{Deserialize, Serialize};
+use source_set::{SourceSet, host_of};
+use sources::{LineAnnotation, SourceFile, SourceIndex, SourceTreeNode};
+use tauri::Manager;
+
+#[derive(Default)]
+struct AppState {
+    dump: Mutex<Option<Arc<HeapDump>>>,
+    sources: Mutex<Option<Arc<SourceSet>>>,
+    dump_path: Arc<Mutex<Option<PathBuf>>>,
+    ws: Arc<Mutex<Option<Workspace>>>,
+    /// Cancel flag of the newest open; an older job sees it replaced and discards its result.
+    job: Mutex<Option<Arc<AtomicBool>>>,
+    /// Cancel flag of the running source add; separate so opening a dump never kills a clone.
+    clone_job: Mutex<Option<Arc<AtomicBool>>>,
+    card: Mutex<Option<DumpCard>>,
+}
+
+impl AppState {
+    /// Installs a new job and cancels the previous one under one lock.
+    fn begin_job(&self) -> Arc<AtomicBool> {
+        let flag = Arc::new(AtomicBool::new(false));
+        if let Some(old) = self.job.lock().unwrap().replace(flag.clone()) {
+            old.store(true, Ordering::Relaxed);
+        }
+        flag
+    }
+
+    fn is_current(&self, job: &Arc<AtomicBool>) -> bool {
+        (self.job.lock().unwrap().as_ref()).is_some_and(|j| Arc::ptr_eq(j, job))
+    }
+}
+
+#[derive(Serialize)]
+struct EarlySignal {
+    kind: &'static str,
+    text: String,
+}
+
+/// Shape of `Progress` in `ipc/types.ts`.
+#[derive(Serialize)]
+struct Progress {
+    stage: &'static str,
+    done: u64,
+    total: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    early_signal: Option<EarlySignal>,
+}
+
+impl Progress {
+    fn stage(s: IngestStage, done: u64, total: u64) -> Self {
+        let stage = match s {
+            IngestStage::Checking => "checking",
+            IngestStage::Extracting => "extracting",
+            IngestStage::Hashing => "hashing",
+            IngestStage::Reading => "reading",
+            IngestStage::Indexing => "indexing",
+            IngestStage::Threads => "threads",
+            IngestStage::Sizes => "sizes",
+        };
+        Self {
+            stage,
+            done,
+            total,
+            early_signal: None,
+        }
+    }
+}
+
+impl Progress {
+    fn named(stage: &'static str, done: u64, total: u64) -> Self {
+        Self {
+            stage,
+            done,
+            total,
+            early_signal: None,
+        }
+    }
+}
+
+fn cancelled() -> String {
+    error_json(&IngestError {
+        kind: ErrorKind::Cancelled,
+        title: "Cancelled".into(),
+        guidance: "Opening was cancelled.".into(),
+    })
+}
+
+/// Everything the story needs, before it shows: what each object keeps alive, then the leak detectors. A failed
+/// size build is not fatal: the views compute what they need later, as before.
+fn prepare(dump: &HeapDump, send: &dyn Fn(Progress), cancel: &AtomicBool) -> Cmd<()> {
+    if cancel.load(Ordering::Relaxed) {
+        return Err(cancelled());
+    }
+    send(Progress::named("retention", 0, 1));
+    let _ = dump.build_retention(&|_, d, t| send(Progress::named("retention", d, t)));
+    if cancel.load(Ordering::Relaxed) {
+        return Err(cancelled());
+    }
+    send(Progress::named("detectors", 0, 1));
+    let _ = dump.findings();
+    Ok(())
+}
+
+fn error_json(e: &IngestError) -> String {
+    serde_json::to_string(e).unwrap_or_else(|_| e.to_string())
+}
+
+type Cmd<T> = Result<T, String>;
+
+fn current(state: &AppState) -> Cmd<Arc<HeapDump>> {
+    state
+        .dump
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or_else(|| "No heap dump is open.".to_string())
+}
+
+async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Cmd<T> + Send + 'static) -> Cmd<T> {
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn open_dump(
+    path: String,
+    on_progress: tauri::ipc::Channel<Progress>,
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<Report> {
+    let cancel = state.begin_job();
+    let path = PathBuf::from(path);
+    let (flag, p, ch) = (cancel.clone(), path.clone(), on_progress.clone());
+    let opened = blocking(move || {
+        let root = privacy::workspace::root();
+        let progress = |s, d, t| {
+            let _ = ch.send(Progress::stage(s, d, t));
+        };
+        let opts = IngestOptions {
+            root: &root,
+            ram: RamInfo::current(),
+            limits: Limits::default(),
+            free_disk: heap_ingest::reuse::free_disk(&root),
+            progress: &progress,
+            cancel: &flag,
+        };
+        let opened = heap_ingest::open(&p, &opts).map_err(|e| error_json(&e))?;
+        prepare(&opened.dump, &|p| drop(ch.send(p)), &flag)?;
+        Ok(opened)
+    })
+    .await?;
+
+    let heap_ingest::Opened {
+        dump,
+        card,
+        hashing,
+        workspace: ingest_ws,
+    } = opened;
+    let dump = Arc::new(dump);
+    let report = dump.report(25);
+    // Crash-site text comes from the dump: redact like the card text, send as data only.
+    let signal = dump.crash_site().map(|c| {
+        privacy::redact(
+            &format!("{}: {}", c.thread, c.reason),
+            &privacy::Ctx::default(),
+        )
+        .text
+    });
+    dump.set_mask_all(load_settings(&workspace::root()).mask_all);
+    // Re-check and write under the job lock so a stale job can never overwrite a newer one.
+    {
+        let job = state.job.lock().unwrap();
+        if !job.as_ref().is_some_and(|j| Arc::ptr_eq(j, &cancel)) {
+            return Err(error_json(&IngestError {
+                kind: ErrorKind::Cancelled,
+                title: "Cancelled".into(),
+                guidance: "A newer file was opened instead.".into(),
+            }));
+        }
+        *state.dump.lock().unwrap() = Some(dump);
+        *state.card.lock().unwrap() = Some(card.clone());
+        *state.dump_path.lock().unwrap() = Some(path.clone());
+        apply_app_packages(&state);
+        // An archive's workspace is keyed by the extracted dump, not the archive file, so hashing
+        // the path again would pick a different (empty) workspace for delete, reveal and export.
+        *state.ws.lock().unwrap() = ingest_ws;
+    }
+    // Warm start: hashing a multi-GB dump must not stall the first reveal.
+    let (ws, dp, warm) = (state.ws.clone(), state.dump_path.clone(), path.clone());
+    tauri::async_runtime::spawn_blocking(move || {
+        let _ = cached_workspace(&ws, &dp, &warm);
+    });
+    if let Some(text) = signal {
+        let _ = on_progress.send(Progress {
+            early_signal: Some(EarlySignal {
+                kind: "crash_site",
+                text,
+            }),
+            ..Progress::stage(IngestStage::Threads, 1, 1)
+        });
+    }
+    let _ = on_progress.send(Progress {
+        stage: "done",
+        done: 1,
+        total: 1,
+        early_signal: None,
+    });
+    if let Some(h) = hashing {
+        std::thread::spawn(move || {
+            let Some(sha) = h.join().ok().flatten() else {
+                return;
+            };
+            let state = app.state::<AppState>();
+            if !state.is_current(&cancel) {
+                return;
+            }
+            // finish_hash writes to disk: do it on a copy, outside the locks.
+            let mut card = card;
+            // Best effort: the sha only enables reuse next time.
+            if heap_ingest::finish_hash(&privacy::workspace::root(), &path, &sha, &mut card)
+                .is_err()
+            {
+                return;
+            }
+            let job = state.job.lock().unwrap();
+            if job.as_ref().is_some_and(|j| Arc::ptr_eq(j, &cancel)) {
+                *state.card.lock().unwrap() = Some(card);
+            }
+        });
+    }
+    Ok(report)
+}
+
+#[tauri::command]
+fn cancel_analysis(state: tauri::State<'_, AppState>) {
+    for slot in [&state.job, &state.clone_job] {
+        if let Some(j) = slot.lock().unwrap().as_ref() {
+            j.store(true, Ordering::Relaxed);
+        }
+    }
+}
+
+#[tauri::command]
+fn dump_card(state: tauri::State<'_, AppState>) -> Option<DumpCard> {
+    state.card.lock().unwrap().clone()
+}
+
+#[tauri::command]
+async fn histogram(
+    filter: Option<String>,
+    top: Option<usize>,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<Vec<HistogramRow>> {
+    let dump = current(&state)?;
+    blocking(move || {
+        let f = filter.unwrap_or_default().to_lowercase();
+        Ok(dump
+            .histogram()
+            .into_iter()
+            .filter(|r| f.is_empty() || r.class_name.to_lowercase().contains(&f))
+            .take(top.unwrap_or(500).min(5000))
+            .collect())
+    })
+    .await
+}
+
+#[tauri::command]
+async fn histogram_page(
+    q: HistogramQuery,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<HistogramPage> {
+    if q.limit > 1000 {
+        return Err("limit is at most 1000.".into());
+    }
+    let dump = current(&state)?;
+    blocking(move || Ok(dump.histogram_page(&q))).await
+}
+
+#[tauri::command]
+async fn object_summary(
+    ids: Vec<u64>,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<Vec<ObjectSummary>> {
+    if ids.len() > 500 {
+        return Err("at most 500 ids per call.".into());
+    }
+    let dump = current(&state)?;
+    blocking(move || Ok(dump.object_summaries(&ids))).await
+}
+
+#[tauri::command]
+async fn object_fields(
+    id: u64,
+    offset: usize,
+    limit: usize,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<FieldPage> {
+    let dump = current(&state)?;
+    blocking(move || {
+        dump.object_fields(id, offset, limit.min(500))
+            .ok_or_else(|| format!("No object with id {id}."))
+    })
+    .await
+}
+
+#[tauri::command]
+async fn object_entries(
+    id: u64,
+    offset: usize,
+    limit: usize,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<Option<heap_core::collections::EntryPage>> {
+    let dump = current(&state)?;
+    blocking(move || Ok(dump.collection_page(id, offset, limit.min(500)))).await
+}
+
+#[tauri::command]
+async fn threads(state: tauri::State<'_, AppState>) -> Cmd<Vec<ThreadInfo>> {
+    let dump = current(&state)?;
+    blocking(move || Ok(dump.threads().to_vec())).await
+}
+
+#[tauri::command]
+async fn thread_overview(state: tauri::State<'_, AppState>) -> Cmd<Vec<ThreadOverview>> {
+    let dump = current(&state)?;
+    blocking(move || Ok(dump.thread_overview())).await
+}
+
+#[tauri::command]
+async fn thread_stack(serial: u32, state: tauri::State<'_, AppState>) -> Cmd<ThreadStack> {
+    let dump = current(&state)?;
+    blocking(move || {
+        dump.thread_stack(serial)
+            .ok_or_else(|| format!("No thread with serial {serial}."))
+    })
+    .await
+}
+
+#[derive(Serialize)]
+struct SerialStack {
+    serial: u32,
+    #[serde(flatten)]
+    stack: ThreadStack,
+}
+
+/// Many stacks in one round trip (the flow map); unknown serials are omitted.
+#[tauri::command]
+async fn thread_stacks(
+    serials: Vec<u32>,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<Vec<SerialStack>> {
+    if serials.len() > 500 {
+        return Err(format!(
+            "Too many stacks requested at once ({}, at most 500).",
+            serials.len()
+        ));
+    }
+    let dump = current(&state)?;
+    blocking(move || {
+        Ok(serials
+            .into_iter()
+            .filter_map(|serial| {
+                dump.thread_stack(serial)
+                    .map(|stack| SerialStack { serial, stack })
+            })
+            .collect())
+    })
+    .await
+}
+
+#[derive(Serialize)]
+struct SourceSummary {
+    root: String,
+    java_files: usize,
+}
+
+type Items = Vec<(Source, Arc<SourceIndex>)>;
+
+#[derive(Serialize)]
+struct SourceRow {
+    id: String,
+    kind: &'static str,
+    label: String,
+    files: usize,
+    skipped: u64,
+}
+
+fn rows(set: Option<&SourceSet>) -> Vec<SourceRow> {
+    set.map_or_else(Vec::new, |s| {
+        (s.items.iter())
+            .map(|(src, ix)| SourceRow {
+                id: src.id.clone(),
+                kind: match src.spec {
+                    SourceSpec::Folder { .. } => "folder",
+                    SourceSpec::Git { .. } => "git",
+                    SourceSpec::Archive { .. } => "archive",
+                },
+                label: src.label.clone(),
+                files: ix.len(),
+                skipped: src.skipped,
+            })
+            .collect()
+    })
+}
+
+/// "Your code": the user's setting, else the packages in the connected sources, else (None) the engine's guess.
+fn effective_packages(
+    setting: &[String],
+    sources: Option<&SourceSet>,
+) -> (Option<Vec<String>>, &'static str) {
+    if !setting.is_empty() {
+        return (Some(setting.to_vec()), "setting");
+    }
+    // A real project declares hundreds of packages: collapse them to their common prefixes, as inference does.
+    let declared: Vec<String> = sources
+        .map(SourceSet::packages)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|p| format!("{p}.X"))
+        .collect();
+    let collapsed = heap_core::threads::infer_app_packages(declared.iter().map(String::as_str));
+    if collapsed.is_empty() {
+        (None, "guessed")
+    } else {
+        (Some(collapsed), "sources")
+    }
+}
+
+/// Tells the open dump which packages are your code; call after opening a dump and after any source change.
+fn apply_app_packages(state: &AppState) -> &'static str {
+    let set = state.sources.lock().unwrap().clone();
+    let (pkgs, from) = effective_packages(
+        &load_settings(&workspace::root()).app_packages,
+        set.as_deref(),
+    );
+    if let Some(d) = state.dump.lock().unwrap().clone() {
+        d.set_app_packages(pkgs);
+    }
+    from
+}
+
+#[derive(Serialize)]
+struct AppPackages {
+    packages: Vec<String>,
+    /// "setting", "sources" or "guessed".
+    source: &'static str,
+}
+
+/// Reads only: the dump already holds the applied list; a guess is inferred once and cached by the engine.
+async fn app_packages_now(state: &AppState) -> Cmd<AppPackages> {
+    let (set, dump) = (
+        state.sources.lock().unwrap().clone(),
+        state.dump.lock().unwrap().clone(),
+    );
+    blocking(move || {
+        let (_, source) = effective_packages(
+            &load_settings(&workspace::root()).app_packages,
+            set.as_deref(),
+        );
+        let packages = dump.map(|d| d.app_packages_in_use()).unwrap_or_default();
+        Ok(AppPackages { packages, source })
+    })
+    .await
+}
+
+#[tauri::command]
+async fn app_packages(state: tauri::State<'_, AppState>) -> Cmd<AppPackages> {
+    app_packages_now(&state).await
+}
+
+/// An empty list means automatic. Invalid package text is refused and nothing is saved.
+#[tauri::command]
+async fn set_app_packages_setting(
+    packages: Vec<String>,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<AppPackages> {
+    let clean = privacy::settings::clean_packages(&packages)?;
+    let root = workspace::root();
+    let mut s = load_settings(&root);
+    s.app_packages = clean;
+    privacy::settings::save(&root, &s).map_err(|e| e.to_string())?;
+    apply_app_packages(&state);
+    app_packages_now(&state).await
+}
+
+/// Edits the list under the lock, then persists it; an empty list means no sources. Saved sources that are not
+/// loaded (dir missing, or the startup load still running) stay in the file unless `replace` is set.
+fn mutate(state: &AppState, replace: bool, f: impl FnOnce(&mut Items)) -> Vec<SourceRow> {
+    let rows = mutate_locked(state, replace, f);
+    apply_app_packages(state);
+    rows
+}
+
+fn mutate_locked(state: &AppState, replace: bool, f: impl FnOnce(&mut Items)) -> Vec<SourceRow> {
+    let mut cur = state.sources.lock().unwrap();
+    let mut items = cur.as_ref().map_or_else(Vec::new, |s| s.items.clone());
+    let root = workspace::root();
+    let live: Vec<String> = items.iter().map(|(s, _)| s.id.clone()).collect();
+    f(&mut items);
+    let mut list: Vec<Source> = items.iter().map(|(s, _)| s.clone()).collect();
+    if !replace {
+        let kept = ingest_sources::load(&root).into_iter();
+        let kept = kept.filter(|s| !live.contains(&s.id) && !list.iter().any(|l| l.id == s.id));
+        list.extend(kept.collect::<Vec<_>>());
+    }
+    if let Err(e) = ingest_sources::save(&root, &list) {
+        eprintln!("sources.json not saved: {e}");
+    }
+    *cur = (!items.is_empty()).then(|| Arc::new(SourceSet { items }));
+    rows(cur.as_deref())
+}
+
+#[tauri::command]
+async fn set_source_root(path: String, state: tauri::State<'_, AppState>) -> Cmd<SourceSummary> {
+    let (src, ix) = blocking(move || {
+        let ix = Arc::new(SourceIndex::build(&path)?);
+        let spec = SourceSpec::Folder { path };
+        let none = AtomicBool::new(false);
+        let src = ingest_sources::add(&workspace::root(), spec, None, &none, &|_, _| {})
+            .map_err(|e| error_json(&e))?;
+        Ok((src, ix))
+    })
+    .await?;
+    let out = SourceSummary {
+        root: ix.root().display().to_string(),
+        java_files: ix.len(),
+    };
+    mutate(&state, true, |items| *items = vec![(src, ix)]);
+    Ok(out)
+}
+
+#[tauri::command]
+async fn frame_detail(
+    serial: u32,
+    frame: usize,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<frame_detail::FrameDetail> {
+    let dump = current(&state)?;
+    let set = state.sources.lock().unwrap().clone();
+    let path = state.dump_path.lock().unwrap().clone();
+    blocking(move || {
+        frame_detail::frame_detail(&dump, path.as_deref(), set.as_deref(), serial, frame)
+            .ok_or_else(|| format!("No frame {frame} on thread {serial}."))
+    })
+    .await
+}
+
+#[tauri::command]
+async fn read_source(
+    class_name: String,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<Option<SourceFile>> {
+    let set = state.sources.lock().unwrap().clone();
+    match set {
+        Some(set) => blocking(move || Ok(set.read_for_class(&class_name))).await,
+        None => Ok(None),
+    }
+}
+
+#[tauri::command]
+async fn search(q: SearchQuery, state: tauri::State<'_, AppState>) -> Cmd<Vec<SearchHit>> {
+    if q.limit > 200 {
+        return Err("limit is at most 200.".into());
+    }
+    let dump = current(&state)?;
+    let set = state.sources.lock().unwrap().clone();
+    blocking(move || {
+        let mut hits = dump.search(&q);
+        let needle = q.text.trim();
+        if let (Some(set), false) = (set, needle.is_empty()) {
+            hits.extend(set.search(needle, &q.scopes));
+        }
+        Ok(rank(hits, q.limit))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+struct SourceFilesQuery {
+    hot_only: bool,
+}
+
+#[tauri::command]
+async fn list_source_files(
+    q: SourceFilesQuery,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<Vec<SourceTreeNode>> {
+    let dump = current(&state)?;
+    let Some(set) = state.sources.lock().unwrap().clone() else {
+        return Ok(vec![]);
+    };
+    blocking(move || {
+        let fields = cited_fields(dump.findings());
+        Ok(set.tree(
+            dump.line_facts(),
+            &fields,
+            &|ids| dump.frame_retained(ids),
+            q.hot_only,
+        ))
+    })
+    .await
+}
+
+/// Outer class -> bytes of the largest finding citing one of its fields, so a file whose static map
+/// holds the memory shows in the tree although no thread frame touches it.
+fn cited_fields(r: &heap_core::detect::FindingReport) -> std::collections::HashMap<String, u64> {
+    let mut m = std::collections::HashMap::new();
+    for f in &r.findings {
+        for c in &f.evidence {
+            if let heap_core::detect::Citation::Field { class_name, .. } = c {
+                let outer = class_name.split('$').next().unwrap_or(class_name);
+                let b = m.entry(outer.to_string()).or_insert(0);
+                *b = (*b).max(f.retained_bytes);
+            }
+        }
+    }
+    m
+}
+
+#[tauri::command]
+async fn source_annotations(
+    path: String,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<Vec<LineAnnotation>> {
+    let dump = current(&state)?;
+    let Some(set) = state.sources.lock().unwrap().clone() else {
+        return Ok(vec![]);
+    };
+    blocking(move || {
+        set.annotations(&path, dump.line_facts())
+            .ok_or_else(|| format!("{path} is not a file in the source folder."))
+    })
+    .await
+}
+
+#[tauri::command]
+async fn dominators(
+    parent: Option<u64>,
+    offset: usize,
+    limit: usize,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<DominatorPage> {
+    let dump = current(&state)?;
+    blocking(move || {
+        dump.dominator_children(parent, offset, limit)
+            .map_err(|e| e.to_string())
+    })
+    .await
+}
+
+#[tauri::command]
+async fn retained_sizes(
+    ids: Vec<u64>,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<Vec<RetainedSize>> {
+    if ids.len() > 500 {
+        return Err("Too many objects requested at once.".into());
+    }
+    let dump = current(&state)?;
+    blocking(move || dump.retained_sizes(&ids).map_err(|e| e.to_string())).await
+}
+
+#[tauri::command]
+async fn retention_paths(
+    object_id: u64,
+    max_paths: usize,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<RetentionPaths> {
+    let dump = current(&state)?;
+    blocking(move || {
+        dump.retention_paths(object_id, max_paths)
+            .map_err(|e| e.to_string())
+    })
+    .await
+}
+
+/// Detector findings; the first call builds retention data if no view has yet.
+/// Every class of your code on any thread's stack, with the file that holds it or why none does.
+#[tauri::command]
+async fn source_coverage(state: tauri::State<'_, AppState>) -> Cmd<Vec<source_set::Coverage>> {
+    let dump = current(&state)?;
+    let set = state.sources.lock().unwrap().clone();
+    blocking(move || {
+        let classes: std::collections::BTreeSet<String> = (dump.threads().iter())
+            .filter_map(|t| dump.thread_stack(t.serial))
+            .flat_map(|st| st.frames)
+            .filter(|f| f.origin == heap_core::threads::Origin::App)
+            .map(|f| {
+                f.frame
+                    .class_name
+                    .split('$')
+                    .next()
+                    .unwrap_or(&f.frame.class_name)
+                    .to_owned()
+            })
+            .collect();
+        let classes: Vec<String> = classes.into_iter().collect();
+        Ok(match set {
+            Some(s) => s.coverage(&classes),
+            None => vec![],
+        })
+    })
+    .await
+}
+
+#[tauri::command]
+async fn findings(state: tauri::State<'_, AppState>) -> Cmd<FindingReport> {
+    let dump = current(&state)?;
+    blocking(move || Ok(dump.findings().clone())).await
+}
+
+/// The user's answer to an MCP session prompt; `scope: None` denies.
+#[tauri::command]
+fn mcp_decide(
+    id: u64,
+    scope: Option<privacy::gate::Scope>,
+    pending: tauri::State<'_, mcp_gate::Pending>,
+) {
+    pending.answer(id, scope);
+}
+
+#[derive(Serialize, Default)]
+struct StartupRequest {
+    dump: Option<String>,
+    sources: Option<String>,
+}
+
+/// `heap-analyzer-ai <dump.hprof> [--sources <folder>]` — also what Windows passes for "Open with".
+#[tauri::command]
+fn startup_request() -> StartupRequest {
+    let mut req = StartupRequest::default();
+    let mut args = std::env::args().skip(1);
+    while let Some(a) = args.next() {
+        if a == "--sources" {
+            req.sources = args.next();
+        } else if req.dump.is_none() && !a.starts_with('-') {
+            req.dump = Some(a);
+        }
+    }
+    req
+}
+
+/// Corrupt or missing settings fall back to the defaults, which are offline.
+fn load_settings(root: &Path) -> Settings {
+    settings::load(root).unwrap_or_else(|e| {
+        eprintln!("privacy settings unreadable, using defaults: {e}");
+        Settings::default()
+    })
+}
+
+/// Cached per opened dump; hashing the file happens on first use.
+fn cached_workspace(
+    cache: &Mutex<Option<Workspace>>,
+    open_path: &Mutex<Option<PathBuf>>,
+    dump_path: &Path,
+) -> Cmd<Workspace> {
+    if let Some(w) = cache.lock().unwrap().clone() {
+        return Ok(w);
+    }
+    let w = Workspace::for_dump(&workspace::root(), dump_path).map_err(|e| e.to_string())?;
+    // A different dump may have been opened while we hashed; don't cache a stale workspace.
+    if open_path.lock().unwrap().as_deref() == Some(dump_path) {
+        *cache.lock().unwrap() = Some(w.clone());
+    }
+    Ok(w)
+}
+
+fn reveal_target(id: u64, field: Option<&str>) -> String {
+    format!(
+        "0x{id:x}{}",
+        field.map(|f| format!(".{f}")).unwrap_or_default()
+    )
+}
+
+#[tauri::command]
+async fn reveal_value(
+    id: u64,
+    field: Option<String>,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<String> {
+    let dump = current(&state)?;
+    let path = state.dump_path.lock().unwrap().clone();
+    let (text, reasons) = dump
+        .reveal(id, field.as_deref())
+        .ok_or_else(|| format!("Nothing to reveal for 0x{id:x}"))?;
+    let path = path.ok_or_else(|| "No heap dump is open.".to_string())?;
+    let (cache, open) = (state.ws.clone(), state.dump_path.clone());
+    let ws = blocking(move || cached_workspace(&cache, &open, &path)).await?;
+    audit(
+        &ws,
+        &AuditEvent {
+            kind: AuditKind::Reveal,
+            channel: Some(Channel::Ui),
+            target: reveal_target(id, field.as_deref()),
+            bytes: text.len() as u64,
+            masked_count: 0,
+            reasons,
+            detail: String::new(),
+        },
+    )
+    .map_err(|e| format!("The audit log could not be written, so the value stays hidden: {e}"))?;
+    Ok(text)
+}
+
+#[tauri::command]
+async fn privacy_status() -> Cmd<Settings> {
+    Ok(load_settings(&workspace::root()))
+}
+
+#[tauri::command]
+async fn set_offline(offline: bool, state: tauri::State<'_, AppState>) -> Cmd<Settings> {
+    let root = workspace::root();
+    let mut s = load_settings(&root);
+    s.offline = offline;
+    let ev = AuditEvent {
+        kind: AuditKind::Setting,
+        channel: Some(Channel::Ui),
+        target: "offline".into(),
+        bytes: 0,
+        masked_count: 0,
+        reasons: vec![],
+        detail: format!("offline={}", if offline { "on" } else { "off" }),
+    };
+    // Audit first so a failed audit leaves the setting unchanged (fails closed).
+    audit_global(&root, &ev).map_err(|e| e.to_string())?;
+    let ws = state.ws.lock().unwrap().clone();
+    if let Some(ws) = ws {
+        audit(&ws, &ev).map_err(|e| e.to_string())?;
+    }
+    settings::save(&root, &s).map_err(|e| e.to_string())?;
+    Ok(s)
+}
+
+#[tauri::command]
+async fn delete_analysis(state: tauri::State<'_, AppState>) -> Cmd<()> {
+    let path = state.dump_path.lock().unwrap().clone();
+    let path = path.ok_or_else(|| "No heap dump is open.".to_string())?;
+    let (cache, open) = (state.ws.clone(), state.dump_path.clone());
+    let ws = blocking(move || cached_workspace(&cache, &open, &path)).await?;
+    // An archive's extracted dump lives in the workspace and is memory-mapped while open; Windows
+    // refuses to delete a mapped file, so unmap it first. Path and workspace stay for a retry.
+    // shortcut: a command still holding the Arc keeps the map alive, so delete can fail once
+    // while it finishes; good enough until a job lock serialises commands.
+    *state.dump.lock().unwrap() = None;
+    blocking(move || {
+        secure_delete(&workspace::root(), &ws.key)
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    })
+    .await?;
+    // Only after the delete succeeded: a failed one leaves the session usable for a retry.
+    *state.dump_path.lock().unwrap() = None;
+    *state.ws.lock().unwrap() = None;
+    Ok(())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "snake_case")]
+enum AnchorResult {
+    Anchor(code_index::CodeAnchor),
+    Unresolved(String),
+}
+
+#[tauri::command]
+async fn code_anchor(
+    class_name: String,
+    member: Option<String>,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<AnchorResult> {
+    let set = state.sources.lock().unwrap().clone();
+    let Some(set) = set else {
+        return Ok(AnchorResult::Unresolved("no source folder chosen".into()));
+    };
+    blocking(move || {
+        Ok(match set.anchor(&class_name, member.as_deref()) {
+            Ok(a) => AnchorResult::Anchor(a),
+            // "No source" while a file of that name is there: say which file, not "a library".
+            Err(u) if u.reason.starts_with("no source") => {
+                AnchorResult::Unresolved(set.why_missing(&class_name).unwrap_or(u.reason))
+            }
+            Err(u) => AnchorResult::Unresolved(u.reason),
+        })
+    })
+    .await
+}
+
+#[tauri::command]
+async fn definition(
+    path: String,
+    line: u32,
+    col: u32,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<Vec<code_index::Target>> {
+    let set = state.sources.lock().unwrap().clone();
+    match set {
+        Some(set) => blocking(move || Ok(set.definition(&path, line, col))).await,
+        None => Ok(vec![]),
+    }
+}
+
+#[tauri::command]
+async fn references(
+    path: String,
+    line: u32,
+    col: u32,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<Vec<code_index::Target>> {
+    let set = state.sources.lock().unwrap().clone();
+    match set {
+        Some(set) => blocking(move || Ok(set.references(&path, line, col))).await,
+        None => Ok(vec![]),
+    }
+}
+
+/// A file of the source folder by its relative path; only indexed files are read.
+#[tauri::command]
+async fn read_source_path(
+    path: String,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<Option<SourceFile>> {
+    let set = state.sources.lock().unwrap().clone();
+    match set {
+        Some(set) => blocking(move || Ok(set.read_path(&path))).await,
+        None => Ok(None),
+    }
+}
+
+#[tauri::command]
+async fn add_source(
+    spec: SourceSpec,
+    token: Option<String>,
+    remember: bool,
+    on_progress: tauri::ipc::Channel<Progress>,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<Vec<SourceRow>> {
+    let cancel = Arc::new(AtomicBool::new(false));
+    if let Some(old) = state.clone_job.lock().unwrap().replace(cancel.clone()) {
+        old.store(true, Ordering::Relaxed);
+    }
+    let (src, ix) = blocking(move || {
+        let host = match &spec {
+            SourceSpec::Git { url, .. } => Some(host_of(url)),
+            _ => None,
+        };
+        let given = token.filter(|t| !t.is_empty());
+        let used = (given.clone()).or_else(|| host.as_deref().and_then(git::token_for));
+        let progress = |d, t| {
+            let _ = on_progress.send(Progress::stage(IngestStage::Extracting, d, t));
+        };
+        let root = workspace::root();
+        let src = ingest_sources::add(&root, spec, used.as_deref(), &cancel, &progress)
+            .map_err(|e| error_json(&e))?;
+        let ix = Arc::new(SourceIndex::build(&src.dir.to_string_lossy())?);
+        // Only after the add fully worked; a keychain failure must not fail it (the token was used once).
+        if let (true, Some(t), Some(h)) = (remember, &given, &host) {
+            let _ = git::remember_token(h, t);
+        }
+        Ok((src, ix))
+    })
+    .await?;
+    Ok(mutate(&state, false, |items| {
+        match items.iter().position(|(s, _)| s.id == src.id) {
+            // Re-adding the same spec refreshes it in place, keeping its priority.
+            Some(i) => items[i] = (src, ix),
+            None => items.push((src, ix)),
+        }
+    }))
+}
+
+#[tauri::command]
+async fn remove_source(id: String, state: tauri::State<'_, AppState>) -> Cmd<Vec<SourceRow>> {
+    let mut gone = None;
+    let out = mutate(&state, false, |items| {
+        if let Some(i) = items.iter().position(|(s, _)| s.id == id) {
+            gone = Some(items.remove(i).0);
+        }
+    });
+    if let Some(src) = gone {
+        blocking(move || {
+            ingest_sources::remove_dir(&workspace::root(), &src).map_err(|e| e.to_string())
+        })
+        .await?;
+    }
+    Ok(out)
+}
+
+#[tauri::command]
+fn move_source(id: String, up: bool, state: tauri::State<'_, AppState>) -> Vec<SourceRow> {
+    mutate(&state, false, |items| {
+        if let Some(i) = items.iter().position(|(s, _)| s.id == id) {
+            let j = if up { i.checked_sub(1) } else { Some(i + 1) };
+            if let Some(j) = j.filter(|&j| j < items.len()) {
+                items.swap(i, j);
+            }
+        }
+    })
+}
+
+#[tauri::command]
+fn list_sources(state: tauri::State<'_, AppState>) -> Vec<SourceRow> {
+    rows(state.sources.lock().unwrap().as_deref())
+}
+
+#[tauri::command]
+async fn forget_token(host: String) -> Cmd<()> {
+    blocking(move || git::forget_token(&host).map_err(|e| error_json(&e))).await
+}
+
+/// Confirmed AI suggestions saved for this dump, labelled "provider · model · playbook"; none if unreadable.
+/// Runs inside `blocking`: the first use of a workspace may hash the dump.
+fn export_ai(
+    cache: &Mutex<Option<Workspace>>,
+    open: &Mutex<Option<PathBuf>>,
+) -> Vec<(String, heap_core::verify::Confirmed)> {
+    let Some(path) = open.lock().unwrap().clone() else {
+        return vec![];
+    };
+    cached_workspace(cache, open, &path)
+        .ok()
+        .and_then(|ws| ai_core::store::load(&ws.dir).ok())
+        .map(|a| {
+            a.suggestions
+                .into_iter()
+                .map(|s| {
+                    (
+                        format!("{} · {} · {}", s.connection, s.model, s.playbook),
+                        s.confirmed,
+                    )
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn render_export(
+    dump: &HeapDump,
+    format: Format,
+    preset: Preset,
+    ai: &[(String, heap_core::verify::Confirmed)],
+) -> report::Rendered {
+    let findings = dump.findings();
+    let values = match format {
+        Format::Csv => dump.export_values(
+            &report::cited_objects(findings),
+            report::masks_values(preset),
+        ),
+        _ => vec![],
+    };
+    let (summary, crash) = (dump.summary(), dump.crash_site());
+    let input = report::Input {
+        summary: &summary,
+        crash: crash.as_ref(),
+        findings,
+        values: &values,
+        mask_all: load_settings(&workspace::root()).mask_all,
+        ai,
+    };
+    report::render(&input, format, preset)
+}
+
+/// Exactly the text `export_save` would write, for the preview (FR-RPT J8 step 3).
+#[tauri::command]
+async fn export_preview(
+    format: Format,
+    preset: Preset,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<report::Rendered> {
+    let dump = current(&state)?;
+    let (cache, open) = (state.ws.clone(), state.dump_path.clone());
+    blocking(move || {
+        Ok(render_export(
+            &dump,
+            format,
+            preset,
+            &export_ai(&cache, &open),
+        ))
+    })
+    .await
+}
+
+/// Audit row target, e.g. `jira/customer_safe`.
+fn export_target(format: Format, preset: Preset) -> String {
+    let name = |v: serde_json::Value| v.as_str().unwrap_or_default().to_string();
+    format!(
+        "{}/{}",
+        name(serde_json::json!(format)),
+        name(serde_json::json!(preset))
+    )
+}
+
+/// An export is an egress: the audit row comes first, and nothing is written if it fails.
+fn audited_write(
+    audit: impl FnOnce() -> Result<(), String>,
+    write: impl FnOnce() -> std::io::Result<()>,
+) -> Cmd<()> {
+    audit()
+        .map_err(|e| format!("The audit log could not be written, so nothing was saved: {e}"))?;
+    write().map_err(|e| format!("The file could not be saved: {e}"))
+}
+
+/// FR-RPT-09: the path comes only from the native Save dialog, opened here, never from the webview.
+/// Returns the saved file's name, or `None` when the user cancelled.
+#[tauri::command]
+async fn export_save(
+    format: Format,
+    preset: Preset,
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<Option<String>> {
+    use tauri_plugin_dialog::DialogExt;
+    let dump = current(&state)?;
+    let dump_path = state.dump_path.lock().unwrap().clone();
+    let dump_path = dump_path.ok_or_else(|| "No heap dump is open.".to_string())?;
+    let (cache, open) = (state.ws.clone(), state.dump_path.clone());
+    let out = blocking(move || {
+        Ok(render_export(
+            &dump,
+            format,
+            preset,
+            &export_ai(&cache, &open),
+        ))
+    })
+    .await?;
+    let ext = format.extension();
+    let picked = blocking(move || {
+        Ok(app
+            .dialog()
+            .file()
+            .add_filter("Report", &[ext])
+            .set_file_name(format!("heap-report.{ext}"))
+            .blocking_save_file())
+    })
+    .await?;
+    let Some(picked) = picked else {
+        return Ok(None);
+    };
+    let path = picked.into_path().map_err(|e| e.to_string())?;
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let (cache, open) = (state.ws.clone(), state.dump_path.clone());
+    let detail = name.clone();
+    blocking(move || {
+        let ws = cached_workspace(&cache, &open, &dump_path)?;
+        let ev = AuditEvent {
+            kind: AuditKind::Egress,
+            channel: Some(Channel::Export),
+            target: export_target(format, preset),
+            bytes: out.text.len() as u64,
+            masked_count: out.masked_count,
+            reasons: out.reasons,
+            // The file name only: the full path can name the user.
+            detail,
+        };
+        audited_write(
+            || audit(&ws, &ev).map_err(|e| e.to_string()),
+            || std::fs::write(&path, out.text),
+        )
+    })
+    .await?;
+    Ok(Some(name))
+}
+
+/// Saves the AI analysis report as Markdown; same rules as `export_save`: native dialog, audit first.
+#[tauri::command]
+async fn ai_analysis_save(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+) -> Cmd<Option<String>> {
+    use tauri_plugin_dialog::DialogExt;
+    let (text, masked_count, reasons) = ai::analysis_markdown(&state).await?;
+    let dump_path = state.dump_path.lock().unwrap().clone();
+    let dump_path = dump_path.ok_or_else(|| "No heap dump is open.".to_string())?;
+    let picked = blocking(move || {
+        Ok(app
+            .dialog()
+            .file()
+            .add_filter("Markdown", &["md"])
+            .set_file_name("heap-ai-analysis.md")
+            .blocking_save_file())
+    })
+    .await?;
+    let Some(picked) = picked else {
+        return Ok(None);
+    };
+    let path = picked.into_path().map_err(|e| e.to_string())?;
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let (cache, open) = (state.ws.clone(), state.dump_path.clone());
+    let detail = name.clone();
+    blocking(move || {
+        let ws = cached_workspace(&cache, &open, &dump_path)?;
+        let ev = AuditEvent {
+            kind: AuditKind::Egress,
+            channel: Some(Channel::Export),
+            target: "ai-analysis/md".into(),
+            bytes: text.len() as u64,
+            masked_count,
+            reasons,
+            // The file name only: the full path can name the user.
+            detail,
+        };
+        audited_write(
+            || audit(&ws, &ev).map_err(|e| e.to_string()),
+            || std::fs::write(&path, text),
+        )
+    })
+    .await?;
+    Ok(Some(name))
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .manage(AppState::default())
+        .manage(mcp_gate::Pending::default())
+        .manage(ai::AiRuntime::default())
+        .invoke_handler(tauri::generate_handler![
+            open_dump,
+            app_packages,
+            set_app_packages_setting,
+            histogram,
+            histogram_page,
+            object_summary,
+            object_fields,
+            object_entries,
+            frame_detail,
+            threads,
+            thread_overview,
+            thread_stack,
+            thread_stacks,
+            set_source_root,
+            read_source,
+            search,
+            list_source_files,
+            source_annotations,
+            startup_request,
+            cancel_analysis,
+            dump_card,
+            reveal_value,
+            privacy_status,
+            set_offline,
+            delete_analysis,
+            code_anchor,
+            definition,
+            references,
+            read_source_path,
+            dominators,
+            retained_sizes,
+            retention_paths,
+            findings,
+            mcp_decide,
+            add_source,
+            remove_source,
+            move_source,
+            list_sources,
+            forget_token,
+            ai::ai_status,
+            ai::ai_connections,
+            ai::ai_detect,
+            ai::ai_save_connection,
+            ai::ai_remove_connection,
+            ai::ai_probe,
+            ai::ai_set_active,
+            ai::ai_preview,
+            ai::ai_run,
+            ai::ai_cancel,
+            ai::ai_state,
+            ai::ai_set_budget,
+            ai::ai_override,
+            export_preview,
+            export_save,
+            ai_analysis_save,
+            source_coverage,
+            ai::ai_analysis_markdown,
+            ai::ai_chat_clear
+        ])
+        .setup(|app| {
+            tauri::async_runtime::spawn(mcp_gate::serve(app.handle().clone()));
+            // Off the main thread so startup is never blocked or failed by housekeeping.
+            std::thread::spawn(|| {
+                let root = workspace::root();
+                let days = load_settings(&root).purge_days;
+                if let Err(e) = auto_purge(&root, days, None) {
+                    eprintln!("auto-purge failed: {e}");
+                }
+                sweep_scratch(
+                    &std::env::temp_dir(),
+                    std::time::Duration::from_secs(24 * 3600),
+                );
+            });
+            // Saved sources load in the background; a folder chosen meanwhile wins.
+            let handle = app.handle().clone();
+            std::thread::spawn(move || {
+                let items: Items = ingest_sources::load(&workspace::root())
+                    .into_iter()
+                    .filter(|s| s.dir.is_dir())
+                    .filter_map(|s| {
+                        let ix = SourceIndex::build(&s.dir.to_string_lossy()).ok()?;
+                        Some((s, Arc::new(ix)))
+                    })
+                    .collect();
+                let state = handle.state::<AppState>();
+                let mut cur = state.sources.lock().unwrap();
+                // Merge, don't discard: sources added while this ran stay first.
+                let mut all = cur.as_ref().map_or_else(Vec::new, |s| s.items.clone());
+                let fresh: Items = (items.into_iter())
+                    .filter(|(s, _)| !all.iter().any(|(a, _)| a.id == s.id))
+                    .collect();
+                all.extend(fresh);
+                *cur = (!all.is_empty()).then(|| Arc::new(SourceSet { items: all }));
+                drop(cur);
+                apply_app_packages(&state);
+            });
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("failed to start Heap-Analyzer AI");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_dump_is_ready_before_the_story_shows_sizes_then_findings() {
+        use heap_core::format::sub;
+        use heap_core::retention::testdump::DumpBuilder;
+        let mut b = DumpBuilder::new(8);
+        b.class("java/lang/Object", 0, 0, &[], &[]);
+        let a = b.prim_array(8, 64);
+        b.root(sub::ROOT_JNI_GLOBAL, a);
+        let path = std::env::temp_dir().join(format!("prepare-{}.hprof", std::process::id()));
+        std::fs::write(&path, b.bytes()).unwrap();
+        let dump = heap_core::HeapDump::open(&path).unwrap();
+        let stages = std::cell::RefCell::new(Vec::new());
+        prepare(
+            &dump,
+            &|p: Progress| {
+                let mut s = stages.borrow_mut();
+                if s.last() != Some(&p.stage) {
+                    s.push(p.stage);
+                }
+            },
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        assert!(
+            dump.retention_ready(),
+            "sizes are built before the story asks"
+        );
+        assert_eq!(*stages.borrow(), ["retention", "detectors"]);
+        // A cancelled open stops before the detectors.
+        let dump2 = heap_core::HeapDump::open(&path).unwrap();
+        assert!(prepare(&dump2, &|_| {}, &AtomicBool::new(true)).is_err());
+        let _ = std::fs::remove_file(&path);
+    }
+
+    fn source_set(files: &[&str]) -> SourceSet {
+        static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let root = std::env::temp_dir().join(format!("pkgs-{}-{n}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        for f in files {
+            let p = root.join(f);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            let pkg = f
+                .trim_start_matches("src/main/java/")
+                .rsplit_once('/')
+                .map(|(d, _)| d.replace('/', "."));
+            let name = p.file_stem().unwrap().to_string_lossy().into_owned();
+            let head = pkg
+                .map(|p| {
+                    format!(
+                        "package {p};
+"
+                    )
+                })
+                .unwrap_or_default();
+            std::fs::write(
+                &p,
+                format!(
+                    "{head}public class {name} {{}}
+"
+                ),
+            )
+            .unwrap();
+        }
+        let ix = SourceIndex::build(&root.to_string_lossy()).unwrap();
+        let spec = heap_ingest::sources::SourceSpec::Folder {
+            path: root.to_string_lossy().into_owned(),
+        };
+        let src = Source {
+            id: "s".into(),
+            spec,
+            dir: root.clone(),
+            label: "s".into(),
+            skipped: 0,
+        };
+        SourceSet {
+            items: vec![(src, Arc::new(ix))],
+        }
+    }
+
+    #[test]
+    fn coverage_says_where_each_class_is_or_why_it_is_not() {
+        let set = source_set(&[
+            "src/main/java/com/acme/A.java",
+            "src/main/java/other/B.java",
+        ]);
+        let rows = set.coverage(&[
+            "com.acme.A".into(),
+            "com.acme.B".into(),
+            "com.acme.C".into(),
+        ]);
+        assert_eq!(
+            rows[0].path.as_deref(),
+            Some("src/main/java/com/acme/A.java")
+        );
+        assert!(
+            rows[1]
+                .reason
+                .as_deref()
+                .unwrap()
+                .starts_with("src/main/java/other/B.java is in your source folder")
+        );
+        assert_eq!(
+            rows[2].reason.as_deref(),
+            Some("No file named C.java in your source folders.")
+        );
+    }
+
+    #[test]
+    fn source_packages_skip_the_default_package() {
+        let set = source_set(&["src/main/java/com/acme/A.java", "src/main/java/B.java"]);
+        assert_eq!(set.packages().into_iter().collect::<Vec<_>>(), ["com.acme"]);
+        let only_default = source_set(&["src/main/java/B.java"]);
+        assert!(only_default.packages().is_empty());
+        assert_eq!(
+            effective_packages(&[], Some(&only_default)),
+            (None, "guessed")
+        );
+    }
+
+    #[test]
+    fn many_source_packages_collapse_to_their_common_prefix() {
+        let set = source_set(&[
+            "src/main/java/com/acme/shop/orders/A.java",
+            "src/main/java/com/acme/shop/orders/api/B.java",
+            "src/main/java/com/acme/shop/billing/C.java",
+            "src/main/java/com/acme/shop/D.java",
+        ]);
+        assert_eq!(
+            effective_packages(&[], Some(&set)),
+            (Some(vec!["com.acme.shop".into()]), "sources")
+        );
+    }
+
+    #[test]
+    fn effective_packages_precedence() {
+        let set = source_set(&[
+            "src/main/java/com/acme/A.java",
+            "src/main/java/org/acme/B.java",
+        ]);
+        let mine = vec!["net.mine".to_string()];
+        assert_eq!(
+            effective_packages(&mine, Some(&set)),
+            (Some(mine.clone()), "setting")
+        );
+        assert_eq!(
+            effective_packages(&[], Some(&set)),
+            (Some(vec!["com.acme".into(), "org.acme".into()]), "sources")
+        );
+        assert_eq!(effective_packages(&[], None), (None, "guessed"));
+    }
+    use heap_ingest::IngestStage::*;
+
+    #[test]
+    fn progress_maps_every_ingest_stage() {
+        for (s, name) in [
+            (Checking, "checking"),
+            (Extracting, "extracting"),
+            (Hashing, "hashing"),
+            (Reading, "reading"),
+            (Indexing, "indexing"),
+            (Threads, "threads"),
+            (Sizes, "sizes"),
+        ] {
+            let p = Progress::stage(s, 3, 7);
+            assert_eq!((p.stage, p.done, p.total), (name, 3, 7));
+            assert!(p.early_signal.is_none());
+        }
+    }
+
+    #[test]
+    fn newer_job_cancels_and_supersedes_older() {
+        let st = AppState::default();
+        let (j1, j2) = (st.begin_job(), AppState::begin_job(&st));
+        assert!(j1.load(Ordering::Relaxed));
+        assert!(!j2.load(Ordering::Relaxed));
+        assert!(!st.is_current(&j1));
+        assert!(st.is_current(&j2));
+    }
+
+    #[test]
+    fn ingest_error_serialises_kind_title_guidance() {
+        let e = IngestError {
+            kind: heap_ingest::ErrorKind::NotHprof,
+            title: "t".into(),
+            guidance: "g".into(),
+        };
+        let v: serde_json::Value = serde_json::from_str(&error_json(&e)).unwrap();
+        assert_eq!(v["kind"], "not_hprof");
+        assert_eq!(
+            (v["title"].as_str(), v["guidance"].as_str()),
+            (Some("t"), Some("g"))
+        );
+    }
+
+    #[test]
+    fn reveal_target_names_object_and_field() {
+        assert_eq!(
+            reveal_target(0x7f01c0, Some("password")),
+            "0x7f01c0.password"
+        );
+        assert_eq!(reveal_target(255, None), "0xff");
+    }
+
+    #[test]
+    fn workspace_is_cached_and_not_stale() {
+        let dir = std::env::temp_dir().join(format!("tauri_ws_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("a.hprof");
+        std::fs::write(&f, b"x").unwrap();
+        // SAFETY: only this test touches HEAPAI_DATA_DIR in this crate.
+        unsafe { std::env::set_var("HEAPAI_DATA_DIR", dir.join("data")) };
+        let (cache, open) = (Mutex::new(None), Mutex::new(Some(f.clone())));
+        let w = cached_workspace(&cache, &open, &f).unwrap();
+        assert_eq!(cache.lock().unwrap().as_ref().unwrap().key, w.key);
+        *cache.lock().unwrap() = None;
+        *open.lock().unwrap() = None;
+        cached_workspace(&cache, &open, &f).unwrap();
+        assert!(cache.lock().unwrap().is_none());
+
+        // Same env var: a list change keeps saved sources that are not loaded; replace drops them.
+        let root = dir.join("data");
+        let none = AtomicBool::new(false);
+        let mut saved = vec![];
+        for n in ["s1", "s2"] {
+            std::fs::create_dir_all(dir.join(n)).unwrap();
+            std::fs::write(dir.join(n).join("A.java"), "class A {}").unwrap();
+            let spec = SourceSpec::Folder {
+                path: dir.join(n).to_string_lossy().into(),
+            };
+            saved.push(ingest_sources::add(&root, spec, None, &none, &|_, _| {}).unwrap());
+        }
+        ingest_sources::save(&root, &saved).unwrap();
+        let st = AppState::default();
+        let ix = Arc::new(SourceIndex::build(&saved[0].dir.to_string_lossy()).unwrap());
+        *st.sources.lock().unwrap() = Some(Arc::new(SourceSet {
+            items: vec![(saved[0].clone(), ix)],
+        }));
+        mutate(&st, false, |_| {});
+        assert_eq!(ingest_sources::load(&root).len(), 2);
+        mutate(&st, true, |items| items.clear());
+        assert!(ingest_sources::load(&root).is_empty());
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn export_target_names_format_and_preset() {
+        assert_eq!(
+            export_target(Format::Jira, Preset::CustomerSafe),
+            "jira/customer_safe"
+        );
+    }
+
+    #[test]
+    fn failed_audit_writes_nothing() {
+        let wrote = std::cell::Cell::new(false);
+        let r = audited_write(
+            || Err("disk full".into()),
+            || {
+                wrote.set(true);
+                Ok(())
+            },
+        );
+        assert!(r.unwrap_err().contains("nothing was saved"));
+        assert!(!wrote.get());
+        assert!(audited_write(|| Ok(()), || Ok(())).is_ok());
+    }
+}

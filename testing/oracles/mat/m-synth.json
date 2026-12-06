@@ -1,0 +1,417 @@
+{
+ "mat_version": "1.17.0.202606011933",
+ "dump": {
+  "name": "m-synth",
+  "bytes": 1035484328
+ },
+ "reachable_bytes": 480086424,
+ "histogram": [
+  {
+   "class": "com.synth.Node",
+   "objects": 10000000,
+   "shallow": 480000000
+  },
+  {
+   "class": "byte[]",
+   "objects": 1000,
+   "shallow": 48000
+  },
+  {
+   "class": "java.lang.String",
+   "objects": 1000,
+   "shallow": 32000
+  },
+  {
+   "class": "java.lang.Object[]",
+   "objects": 1,
+   "shallow": 8032
+  },
+  {
+   "class": "java.lang.ClassLoader",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.Class",
+   "objects": 8,
+   "shallow": 16
+  },
+  {
+   "class": "com.synth.Holder",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Object",
+   "objects": 0,
+   "shallow": 0
+  }
+ ],
+ "dominators": [
+  {
+   "id": "0x989f610",
+   "class": "com.synth.Node",
+   "shallow": 48,
+   "retained": 479952000,
+   "mirror": false
+  },
+  {
+   "id": "0x1070",
+   "class": "com.synth.Holder",
+   "shallow": 16,
+   "retained": 8048,
+   "mirror": true
+  },
+  {
+   "id": "0x1130",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1150",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1170",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1190",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x11b0",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x11d0",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x11f0",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1210",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1230",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1250",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1270",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1290",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x12b0",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x12d0",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x12f0",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1310",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1330",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1350",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1370",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1390",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x13b0",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x13d0",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x13f0",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1410",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1430",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1450",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1470",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1490",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x14b0",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x14d0",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x14f0",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1510",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1530",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1550",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1570",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1590",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x15b0",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x15d0",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x15f0",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1610",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1630",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1650",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1670",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1690",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x16b0",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x16d0",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x16f0",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  },
+  {
+   "id": "0x1710",
+   "class": "java.lang.String",
+   "shallow": 32,
+   "retained": 80,
+   "mirror": false
+  }
+ ],
+ "suspects": [
+  {
+   "rank": 1,
+   "kind": "object",
+   "class": "com.synth.Node",
+   "accumulation_class": null,
+   "percent": 99.97,
+   "keywords": [
+    "com.synth.Node"
+   ],
+   "mentions": [
+    "com.synth.Node"
+   ]
+  }
+ ]
+}

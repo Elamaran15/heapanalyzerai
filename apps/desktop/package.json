@@ -1,0 +1,49 @@
+{
+  "name": "heap-analyzer-ai-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "tauri": "tauri",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "licenses:check": "node scripts/check-licenses.mjs"
+  },
+  "dependencies": {
+    "@dagrejs/dagre": "3.1.4",
+    "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "@monaco-editor/react": "^4.7.0",
+    "@tanstack/react-query": "5.108.4",
+    "@tanstack/react-table": "9.3.1",
+    "@tanstack/react-virtual": "3.14.28",
+    "@tauri-apps/api": "^2.12.5",
+    "@tauri-apps/plugin-dialog": "^2.8.4",
+    "cmdk": "1.1.1",
+    "lucide-react": "1.80.0",
+    "monaco-editor": "^0.58.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "10.1.0",
+    "react-resizable-panels": "4.24.3",
+    "tinykeys": "4.0.1",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/cli": "^2.12.6",
+    "@testing-library/react": "16.3.3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "jsdom": "^31.0.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "5.1.2"
+  }
+}

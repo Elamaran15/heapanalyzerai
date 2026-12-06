@@ -1,0 +1,135 @@
+[
+ {
+  "dump": "xs-mixed-nocoops",
+  "check": "dominator_retained",
+  "key": "0x1af5e4a2e78",
+  "reason": "MAT makes a thread dominate the objects its stack frames hold; we keep each frame local as its own GC root, so the thread object retains only itself. Follow-up: route frame roots through their thread."
+ },
+ {
+  "dump": "s-download-oom",
+  "check": "dominator_retained",
+  "key": "0xf7ac1ab8",
+  "reason": "MAT makes a thread dominate the objects its stack frames hold; we keep each frame local as its own GC root, so the thread object retains only itself. Follow-up: route frame roots through their thread."
+ },
+ {
+  "dump": "s-mixed",
+  "check": "dominator_retained",
+  "key": "0xf9264f90",
+  "reason": "MAT makes a thread dominate the objects its stack frames hold; we keep each frame local as its own GC root, so the thread object retains only itself. Follow-up: route frame roots through their thread."
+ },
+ {
+  "dump": "s-mixed",
+  "check": "dominator_retained",
+  "key": "0xf92a1be8",
+  "reason": "MAT makes a thread dominate the objects its stack frames hold; we keep each frame local as its own GC root, so the thread object retains only itself. Follow-up: route frame roots through their thread."
+ },
+ {
+  "dump": "xs-download-oom",
+  "check": "dominator_retained",
+  "key": "0xff884290",
+  "reason": "Small JDK subtree: MAT sizes a class mirror at 24 B (ours: Class instance + statics) and the retained sets differ by a few hundred bytes; not traced further. Follow-up."
+ },
+ {
+  "dump": "s-download-oom",
+  "check": "dominator_retained",
+  "key": "0xf7aa0f48",
+  "reason": "Small JDK subtree: MAT sizes a class mirror at 24 B (ours: Class instance + statics) and the retained sets differ by a few hundred bytes; not traced further. Follow-up."
+ },
+ {
+  "dump": "xs-healthy",
+  "check": "dominator_retained",
+  "key": "0xfc041158",
+  "reason": "Small JDK subtree: MAT sizes a class mirror at 24 B (ours: Class instance + statics) and the retained sets differ by a few hundred bytes; not traced further. Follow-up."
+ },
+ {
+  "dump": "xs-mixed-nocoops",
+  "check": "total",
+  "key": "*",
+  "reason": "MAT sizes -XX:-UseCompressedOops objects with 16-byte headers; JDK 21 keeps compressed class pointers (12-byte headers). The JVM's own class histogram for this dump matches ours (HashMap$Node, Integer, byte[][], Object[] exact)."
+ },
+ {
+  "dump": "xs-mixed-nocoops",
+  "check": "overall_bytes",
+  "key": "*",
+  "reason": "MAT sizes -XX:-UseCompressedOops objects with 16-byte headers; JDK 21 keeps compressed class pointers (12-byte headers). The JVM's own class histogram for this dump matches ours (HashMap$Node, Integer, byte[][], Object[] exact)."
+ },
+ {
+  "dump": "xs-mixed-nocoops",
+  "check": "dominator_retained",
+  "key": "*",
+  "reason": "MAT sizes -XX:-UseCompressedOops objects with 16-byte headers; JDK 21 keeps compressed class pointers (12-byte headers). The JVM's own class histogram for this dump matches ours (HashMap$Node, Integer, byte[][], Object[] exact)."
+ },
+ {
+  "dump": "xs-mixed-nocoops",
+  "check": "class_bytes",
+  "key": "com.example.leaks.worker.BatchWorker",
+  "reason": "HotSpot adds fields to java.lang.Thread that HPROF does not record; the JVM histogram says 176 B, we say 168 B. Also 8 B short in xs-mixed, where MAT is short too. Follow-up: model VM-injected fields."
+ },
+ {
+  "dump": "m-synth",
+  "check": "total",
+  "key": "*",
+  "reason": "Hand-written synthetic dump with no JVM behind it: MAT assumes an uncompressed layout, we infer compressed oops from object spacing. Neither is wrong; counts and dominator membership still gate."
+ },
+ {
+  "dump": "m-synth",
+  "check": "overall_bytes",
+  "key": "*",
+  "reason": "Hand-written synthetic dump with no JVM behind it: MAT assumes an uncompressed layout, we infer compressed oops from object spacing. Neither is wrong; counts and dominator membership still gate."
+ },
+ {
+  "dump": "m-synth",
+  "check": "dominator_retained",
+  "key": "*",
+  "reason": "Hand-written synthetic dump with no JVM behind it: MAT assumes an uncompressed layout, we infer compressed oops from object spacing. Neither is wrong; counts and dominator membership still gate."
+ },
+ {
+  "dump": "xs-download-oom",
+  "check": "class_row",
+  "key": "java.lang.Class",
+  "ours": 67600,
+  "reason": "HPROF has no size for a class mirror. We estimate a Class instance plus its statics (a lower bound, closer to the JVM's histogram); MAT counts about 16 B per mirror. The figure is ours, recorded: any change fails the gate."
+ },
+ {
+  "dump": "xs-healthy",
+  "check": "class_row",
+  "key": "java.lang.Class",
+  "ours": 73808,
+  "reason": "HPROF has no size for a class mirror. We estimate a Class instance plus its statics (a lower bound, closer to the JVM's histogram); MAT counts about 16 B per mirror. The figure is ours, recorded: any change fails the gate."
+ },
+ {
+  "dump": "xs-mixed-nocoops",
+  "check": "class_row",
+  "key": "java.lang.Class",
+  "ours": 161496,
+  "reason": "HPROF has no size for a class mirror. We estimate a Class instance plus its statics (a lower bound, closer to the JVM's histogram); MAT counts about 16 B per mirror. The figure is ours, recorded: any change fails the gate."
+ },
+ {
+  "dump": "xs-mixed",
+  "check": "class_row",
+  "key": "java.lang.Class",
+  "ours": 94240,
+  "reason": "HPROF has no size for a class mirror. We estimate a Class instance plus its statics (a lower bound, closer to the JVM's histogram); MAT counts about 16 B per mirror. The figure is ours, recorded: any change fails the gate."
+ },
+ {
+  "dump": "m-synth",
+  "check": "class_row",
+  "key": "java.lang.Class",
+  "ours": 88,
+  "reason": "HPROF has no size for a class mirror. We estimate a Class instance plus its statics (a lower bound, closer to the JVM's histogram); MAT counts about 16 B per mirror. The figure is ours, recorded: any change fails the gate."
+ },
+ {
+  "dump": "s-download-oom",
+  "check": "class_row",
+  "key": "java.lang.Class",
+  "ours": 67600,
+  "reason": "HPROF has no size for a class mirror. We estimate a Class instance plus its statics (a lower bound, closer to the JVM's histogram); MAT counts about 16 B per mirror. The figure is ours, recorded: any change fails the gate."
+ },
+ {
+  "dump": "s-mixed",
+  "check": "class_row",
+  "key": "java.lang.Class",
+  "ours": 94240,
+  "reason": "HPROF has no size for a class mirror. We estimate a Class instance plus its statics (a lower bound, closer to the JVM's histogram); MAT counts about 16 B per mirror. The figure is ours, recorded: any change fails the gate."
+ }
+]

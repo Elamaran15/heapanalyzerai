@@ -1,0 +1,254 @@
+/* Findings list, finding detail and retention graph. Tokens only. */
+.fd-view,
+.fd-detail {
+  padding-bottom: 16px;
+}
+.fd-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.fd-bar input[type="search"] {
+  height: 28px;
+  width: 18rem;
+  max-width: 60%;
+}
+.fd-chips {
+  display: flex;
+  gap: 6px;
+}
+.fd-chip,
+.fd-tabs [role="tab"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  background: transparent;
+  color: var(--fg-dim);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pop);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease, opacity var(--motion-fast) ease;
+}
+.fd-view select {
+  height: 26px;
+}
+.fd-chip[aria-pressed="true"],
+.fd-tabs [role="tab"][aria-selected="true"] {
+  background: var(--raised);
+  border-color: color-mix(in srgb, var(--fg) 22%, transparent);
+  color: var(--fg);
+}
+/* A hidden severity gets a dashed outline, not a fade: faded text would fall below AA contrast. */
+.fd-chip[aria-pressed="false"] {
+  border-style: dashed;
+}
+.fd-chip .muted {
+  font-variant-numeric: tabular-nums;
+}
+.sev {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sev-critical { color: var(--crash); }
+.sev-high { color: var(--heat-2); }
+.sev-medium { color: var(--heat-1); }
+.sev-low { color: var(--fg-dim); }
+.fd-table {
+  width: calc(100% - 24px);
+  border-collapse: collapse;
+  margin: 8px 12px;
+}
+.fd-table th,
+.fd-table td {
+  height: 36px;
+  padding: 0 16px 0 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--hairline);
+}
+.fd-table th {
+  height: 32px;
+  font-size: 12px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .fd-table tbody tr:hover {
+    background: color-mix(in srgb, var(--fg) 4%, transparent);
+  }
+}
+.fd-table caption:not(.sr-only) {
+  text-align: left;
+  padding: 4px 0;
+  color: var(--fg-dim);
+}
+.fd-table th {
+  color: var(--fg-dim);
+  font-weight: 600;
+}
+.fd-num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+.fd-sort,
+.fd-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+/* A row title opens the finding, like a row in a desktop table, not a web link. */
+.fd-link {
+  color: var(--fg);
+  font-weight: 500;
+}
+.fd-link:hover {
+  color: var(--you);
+}
+.fd-dismissed td {
+  color: var(--fg-dim);
+}
+.fd-dismissed .fd-link {
+  text-decoration: line-through;
+}
+.fd-h1 {
+  margin: 12px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.fd-h2 {
+  margin: 12px 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.fd-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.fd-panel {
+  padding: 12px;
+}
+.fd-panel p,
+.fd-panel ol {
+  margin: 0 0 8px;
+}
+.fd-panel ol {
+  padding-left: 20px;
+  list-style: decimal;
+}
+.fd-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin-top: 12px;
+}
+.fd-facts dt {
+  color: var(--fg-dim);
+}
+.fd-evidence {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fd-code {
+  margin: 0;
+  padding: 8px;
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-chip);
+  font-family: var(--font-mono);
+  white-space: pre;
+}
+.fd-chip:focus-visible,
+.fd-sort:focus-visible,
+.fd-link:focus-visible,
+.fd-tabs [role="tab"]:focus-visible,
+.fd-panel:focus-visible,
+.fd-code:focus-visible,
+.fd-view select:focus-visible,
+.fd-bar input:focus-visible {
+  outline: 2px solid var(--you);
+  outline-offset: 1px;
+}
+.fd-panel details summary {
+  cursor: pointer;
+  color: var(--fg-dim);
+}
+.ret > * + * {
+  margin-top: 8px;
+}
+.ret-graph {
+  overflow: auto;
+}
+.ret-edge {
+  stroke: var(--fg-faint);
+}
+.ret-edge-label {
+  fill: var(--fg-dim);
+  font: 11px var(--font-mono);
+}
+.ret-node {
+  cursor: pointer;
+}
+.ret-node rect {
+  fill: var(--panel);
+  stroke: var(--line);
+}
+.ret-root rect {
+  stroke-dasharray: 4 3;
+  stroke: var(--fg-dim);
+}
+.ret-target rect {
+  stroke: var(--crash);
+}
+.ret-node[aria-pressed="true"] rect {
+  fill: var(--select);
+  stroke: var(--you);
+  stroke-width: 2px;
+}
+.ret-node text {
+  fill: var(--fg);
+  font-size: 12px;
+}
+.ret-node .ret-size {
+  fill: var(--fg-dim);
+  font-size: 11px;
+}
+.ret-node:focus-visible {
+  outline: none;
+}
+.ret-node:focus-visible rect {
+  stroke: var(--you);
+  stroke-width: 3px;
+}
+.ret-explain {
+  padding: 8px;
+  border-left: 3px solid var(--you);
+  background: var(--panel);
+}
+.ret-tables > * + * {
+  margin-top: 12px;
+}
+
+/* AI suggestions the engine confirmed: visibly not engine findings. */
+.fd-ai td { border-top: 1px dashed var(--line); }
+.fd-inspect { margin-left: 8px; }
+.fd-rejected { margin: 8px 16px; font-size: 12px; }
+.fd-rejected summary { cursor: pointer; color: var(--fg-dim); }
+.fd-rejected ul { margin: 4px 0 0; padding-left: 20px; list-style: disc; }
+.fd-num {
+  white-space: nowrap;
+}
+/* A narrow window scrolls the table sideways inside the view rather than squeezing sizes onto two lines. */
+.fd-view {
+  overflow-x: auto;
+}

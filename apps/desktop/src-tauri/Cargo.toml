@@ -1,0 +1,31 @@
+[package]
+name = "heap-analyzer-ai"
+description = "Heap-Analyzer AI desktop app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "heap_analyzer_ai_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.7.4", features = [] }
+
+[dependencies]
+heap-core.workspace = true
+heap-ingest.workspace = true
+privacy = { workspace = true, features = ["store"] }
+code-index.workspace = true
+ai-core.workspace = true
+report.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tauri = { version = "2.12.5", features = [] }
+tauri-plugin-dialog = "2.8.3"
+# Tauri's own async runtime; named pipes for MCP session approval.
+tokio = { workspace = true, features = ["net", "io-util", "time", "sync"] }
+
+[dev-dependencies]
+heap-core = { workspace = true, features = ["testdump"] }

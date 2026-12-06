@@ -1,0 +1,48 @@
+﻿/* Incident story (UI-REDESIGN-PROPOSAL section 8). Tokens only. */
+.story { padding: 28px 32px; max-width: 76rem; }
+.verdict { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.headline { font: 800 27px/1.25 var(--font-display); letter-spacing: -0.015em; margin: 0 0 10px; max-width: 32em; text-wrap: balance; }
+.lede { color: var(--fg-dim); max-width: 66ch; margin: 0 0 28px; }
+.story-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; align-items: start; }
+@media (max-width: 900px) { .story-grid { grid-template-columns: minmax(0, 1fr); } }
+.sec + .sec { margin-top: 28px; }
+/* Section titles stay small, so the headline is the only big text on the page. */
+.sec h2 { font: 700 14px/1.3 var(--font-display); margin: 0 0 12px; }
+/* The right column is the summary: boxed cards that stand on the page. */
+.story-grid > div:last-child .sec {
+  padding: 16px 18px;
+  border: 1.5px solid var(--edge);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--pop);
+}
+.story-grid > div:last-child .sec + .sec { margin-top: 20px; }
+.faint { color: var(--fg-faint); font-size: 12px; }
+.steps { list-style: none; counter-reset: step; margin: 0; padding: 0; }
+.steps li { counter-increment: step; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; overflow-wrap: anywhere; padding: 7px 0 7px 32px; position: relative; }
+.steps li > * { min-width: 0; max-width: 100%; }
+.steps li::before { content: counter(step); position: absolute; left: 0; top: 7px; width: 22px; height: 22px; line-height: 20px; text-align: center; color: var(--fg); border: 1.5px solid var(--edge); border-radius: 50%; background: var(--panel); font-size: 11px; font-weight: 700; }
+.steps li.hot::before { color: var(--crash); border-color: var(--crash); }
+.next { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.next li { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.memrow { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; align-items: center; margin-bottom: 10px; }
+.memrow .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.memrow .num { font-variant-numeric: tabular-nums; font-weight: 600; }
+.memrow .bar { grid-column: 1 / -1; height: 8px; background: var(--raised); border: 1px solid var(--hairline); border-radius: 4px; overflow: hidden; }
+.memrow .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--heat-1), var(--heat-2)); border-radius: 3px; }
+.memrow .note { grid-column: 1 / -1; font-size: 12px; color: var(--fg-dim); }
+.tg { display: flex; justify-content: space-between; width: 100%; padding: 7px 8px; background: none; border: 0; border-bottom: 1px solid var(--hairline); color: var(--fg); cursor: pointer; text-align: left; border-radius: 6px; transition: background-color var(--motion-fast) ease; }
+.tg:last-child { border-bottom: 0; }
+@media (hover: hover) and (pointer: fine) { .tg:hover { background: var(--raised); } }
+.tg:focus-visible { outline: 2px solid var(--you); outline-offset: -2px; }
+
+/* What we found: counts by severity, then the biggest problems as one line each. */
+.wwf-counts { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.wwf-counts li { display: flex; flex-direction: column; gap: 2px; min-width: 96px; padding: 8px 12px; border: 1px solid var(--edge); border-radius: var(--radius-card); background: var(--raised); }
+.wwf-counts strong { font: 700 20px/1.2 var(--font-display); }
+.wwf h3 { font-size: 12px; margin: 0 0 6px; }
+.wwf-top { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.wwf-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; width: 100%; text-align: left; padding: 6px 8px; border-radius: 6px; }
+.wwf-item:hover { background: var(--raised); }
+.wwf-size { color: var(--fg-dim); white-space: nowrap; }
+.wwf-title { flex: 1 1 20rem; min-width: 0; overflow-wrap: anywhere; }

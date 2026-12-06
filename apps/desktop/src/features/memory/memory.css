@@ -1,0 +1,125 @@
+/* Memory view (UI-REDESIGN-PROPOSAL section 8). Tokens only. */
+.mem-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.mem-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.mem-bar input[type="search"] {
+  height: 28px;
+  width: 22rem;
+  max-width: 50%;
+}
+.mem-bar input:focus-visible,
+.mem-bar button:focus-visible,
+.mem-sort:focus-visible {
+  outline: 2px solid var(--you);
+  outline-offset: -2px;
+}
+.mem-grid {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.mem-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8rem 9rem;
+  align-items: center;
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 28px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.mem-head {
+  position: static;
+  height: 30px;
+  color: var(--muted);
+}
+.mem-sort {
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+.mem-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.mem-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+.mem-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.mem-tabs {
+  display: flex;
+  gap: 4px;
+}
+/* The same segmented look as `.seg`. */
+.mem-tabs {
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pop);
+  background: var(--field);
+}
+.mem-tabs button {
+  height: 24px;
+  padding: 0 10px;
+  background: transparent;
+  color: var(--fg-dim);
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
+}
+.mem-tabs button[aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--fg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+}
+.mem-tabs button:focus-visible,
+.dom-row:focus-visible {
+  outline: 2px solid var(--you);
+  outline-offset: -2px;
+}
+.dom-row {
+  grid-template-columns: minmax(0, 1fr) 8rem 7rem 7rem 6rem;
+  cursor: default;
+}
+.dom-row > [aria-colspan] {
+  grid-column: 1 / -1;
+}
+.dom-more {
+  color: var(--you);
+  cursor: pointer;
+}
+.dom-twisty {
+  display: inline-block;
+  width: 14px;
+}
+/* On a narrow window the bar wraps between controls, never inside a button ("Dominator tree"). */
+.mem-bar {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.mem-bar button {
+  white-space: nowrap;
+}

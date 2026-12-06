@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "heap-analyzer-ai": {
+      "command": "target/release/heapai.exe",
+      "args": ["mcp", "--allow-dir", "testing/dumps"]
+    }
+  }
+}

@@ -1,0 +1,41 @@
+# Licence gate (Core Project Principle P3, docs/07-OPEN-SOURCE-COMPONENTS.md §7).
+# Anything not on this list fails the build until an ADR approves an exception.
+
+[licenses]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "CC0-1.0",
+    "Unlicense",
+    "Unicode-3.0",
+    "MPL-2.0",
+]
+confidence-threshold = 0.9
+
+# Our own crates are publish = false and skipped here.
+[licenses.private]
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Our own path deps (heap-core) carry no version; allowed only because every workspace crate is publish = false.
+allow-wildcard-paths = true
+
+[advisories]
+ignore = [
+    # Unmaintained, not vulnerable; only via tauri -> gtk on Linux (we ship Windows); no upgrade exists.
+    # CI's cargo-deny reports it as not encountered (a warning); local runs still match it.
+    { id = "RUSTSEC-2024-0370", reason = "tauri Linux gtk stack only; no fix available" },
+    # Unmaintained, not vulnerable; a non-optional dep of rmcp (the MCP SDK); no upgrade exists.
+    { id = "RUSTSEC-2026-0543", reason = "chrono via rmcp; no fix available" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

@@ -1,0 +1,40 @@
+# Build output
+/target/
+node_modules/
+dist/
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+
+# Private local folders, never part of this product (P6).
+/tools/
+
+# Private test material, and heap dumps (may hold personal data)
+/testing/fixes/
+/testing/work/
+/testing/dumps/
+/testing/results/
+*.hprof
+*.hprof.gz
+*.phd
+*.objidx.sqlite3
+
+# Local
+.env
+*.log
+.DS_Store
+
+# Real-app test downloads (third-party binaries/sources)
+/testing/real-apps/downloads/
+/testing/real-apps/work/
+/testing/real-apps/results/
+
+# Private reports (not part of this product)
+/testing/DEFECTS.md
+/testing/TEST-EXECUTION-REPORT.md
+
+# Subagent-driven-development scratch (ledgers, briefs, review packages)
+/.superpowers/
+
+# Python bytecode
+__pycache__/
+*.pyc

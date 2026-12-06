@@ -1,0 +1,67 @@
+[
+  {
+    "task": "assess",
+    "evidence": {
+      "findings": [
+        {
+          "id": "unbounded-map:7f3a",
+          "detector": "unbounded-collection",
+          "severity": "high",
+          "confidence": "medium",
+          "title_untrusted": "HashMap in PriceRuleRepository holds 1,200 entries",
+          "retained_bytes": 96468992,
+          "evidence": [
+            { "kind": "object", "id": 4096, "class_untrusted": "com.example.pricing.PriceRuleRepository", "retained_bytes": 96468992 },
+            { "kind": "field", "class_untrusted": "com.example.pricing.PriceRuleRepository", "field_untrusted": "rulesByOwner" }
+          ]
+        }
+      ]
+    },
+    "answer": {
+      "assessments": [
+        {
+          "finding_id": "unbounded-map:7f3a",
+          "label": "likely-real",
+          "why": [
+            { "text": "PriceRuleRepository keeps 96468992 bytes alive through its rulesByOwner map.", "kind": "observed",
+              "citations": [ { "kind": "object", "id": 4096 }, { "kind": "class", "name": "com.example.pricing.PriceRuleRepository" } ] },
+            { "text": "Entries are added per owner and never removed, so the map grows with every new owner; bound it or evict old owners.", "kind": "inferred",
+              "citations": [ { "kind": "finding", "id": "unbounded-map:7f3a" } ] }
+          ],
+          "would_change": [ "The map has a maximum size or an eviction policy in code." ]
+        }
+      ]
+    }
+  },
+  {
+    "task": "chat",
+    "evidence": {
+      "crash_site": {
+        "thread": { "thread_serial": 31, "thread_name_untrusted": "report-worker-2" },
+        "frames": [
+          { "thread_serial": 31, "frame_index": 0, "class_untrusted": "com.example.reports.ReportReader", "method_untrusted": "readAll", "line": 42 }
+        ]
+      },
+      "findings": [
+        {
+          "id": "big-array:91c0",
+          "detector": "large-array",
+          "severity": "high",
+          "confidence": "medium",
+          "title_untrusted": "byte[] of 536,870,912 bytes held by report-worker-2",
+          "retained_bytes": 536870912,
+          "evidence": [ { "kind": "object", "id": 8192, "class_untrusted": "byte[]", "retained_bytes": 536870912 } ]
+        }
+      ],
+      "question_untrusted": "Why did report-worker-2 run out of memory?"
+    },
+    "answer": {
+      "claims": [
+        { "text": "ReportReader.readAll on line 42 holds one byte[] of 536870912 bytes.", "kind": "observed",
+          "citations": [ { "kind": "frame", "serial": 31, "index": 0 }, { "kind": "object", "id": 8192 } ] },
+        { "text": "The whole report is read into memory at once; stream it in chunks instead of reading it all.", "kind": "inferred",
+          "citations": [ { "kind": "finding", "id": "big-array:91c0" } ] }
+      ]
+    }
+  }
+]

@@ -1,0 +1,12 @@
+[package]
+name = "report"
+description = "Heap-Analyzer AI reports: sanitised HTML, Markdown/ticket text and values CSV"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+heap-core.workspace = true
+privacy.workspace = true
+serde.workspace = true

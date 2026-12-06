@@ -1,0 +1,112 @@
+/* Value tree: name, short type, value. Nested objects indent under their field. */
+.vt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 12px;
+}
+.vt-row {
+  display: grid;
+  grid-template-columns: 28px minmax(6rem, 0.9fr) minmax(4rem, 0.6fr) minmax(0, 1.5fr) 4.5rem 5.5rem;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 26px;
+  border-bottom: 1px solid var(--hairline);
+}
+.vt-name,
+.vt-type {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vt-type {
+  color: var(--fg-dim);
+}
+.vt-value {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.vt-open {
+  flex: none;
+  margin-left: auto;
+  opacity: 0.6;
+}
+.vt-row:hover .vt-open,
+.vt-open:focus-visible {
+  opacity: 1;
+}
+.vt-nest {
+  margin-left: 14px;
+  padding-left: 8px;
+  border-left: 1px solid var(--hairline);
+}
+.vt-more {
+  align-self: flex-start;
+  margin: 4px 0;
+}
+.vt-note {
+  margin: 4px 0;
+  font-size: 12px;
+}
+.vt-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.5rem 5.5rem;
+  column-gap: 8px;
+  align-items: center;
+  font-size: 11px;
+  padding: 2px 0;
+}
+.vt-head-note {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+.vt-own,
+.vt-kept {
+  text-align: right;
+  white-space: nowrap;
+}
+.vt-key {
+  display: inline-flex;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+.vt-switch {
+  font-size: 11px;
+}
+/* Narrow places (the inspector drawer, small windows): drop the type column before squeezing the value. */
+.vt {
+  container-type: inline-size;
+}
+@container (max-width: 560px) {
+  .vt-row {
+    grid-template-columns: 28px minmax(4rem, 0.8fr) 0 minmax(6rem, 1.6fr) 4rem 4.5rem;
+    column-gap: 6px;
+  }
+  .vt-type {
+    visibility: hidden;
+  }
+  .vt-head {
+    grid-template-columns: minmax(0, 1fr) 4rem 4.5rem;
+  }
+}
+/* Very narrow (a deep tree in a narrow side panel): keep "Kept alive", the size that answers "what holds memory". */
+@container (max-width: 380px) {
+  .vt-row {
+    grid-template-columns: 28px minmax(3rem, 1fr) 0 minmax(0, 1.4fr) 0 4.5rem;
+    column-gap: 4px;
+  }
+  .vt-head {
+    grid-template-columns: minmax(0, 1fr) 0 4.5rem;
+  }
+  .vt-own {
+    visibility: hidden;
+  }
+}

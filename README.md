@@ -1,0 +1,195 @@
+<div align="center">
+
+# Heap-Analyzer AI
+
+**Find out why your Java application ran out of memory — on your own computer, linked to your own code.**
+
+[![CI](https://github.com/Elamaran15/heapanalyzerai/actions/workflows/ci.yml/badge.svg)](https://github.com/Elamaran15/heapanalyzerai/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Elamaran15/heapanalyzerai?include_prereleases)](https://github.com/Elamaran15/heapanalyzerai/releases)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
+![Platform](https://img.shields.io/badge/desktop-Windows-informational)
+![Engine](https://img.shields.io/badge/engine-Rust-orange)
+
+[Download](#install) · [Quick start](#quick-start) · [Features](#features) · [Build from source](#build-from-source) · [User guide](docs/USER-GUIDE.md) · [Contributing](CONTRIBUTING.md)
+
+<img src="docs/images/story.png" alt="The incident story: which thread ran out of memory, what it was doing, and the biggest problems found" width="900">
+
+</div>
+
+Heap-Analyzer AI reads a JVM heap dump (`.hprof`), tells you in plain words **which thread ran out of memory and
+why**, shows what is holding the memory, and opens the exact line in your source code. It has its own heap engine
+written in Rust, an IDE-style desktop app, a command-line tool for scripts and CI, and a read-only MCP server so the
+AI agent you already use (Claude Code, Codex, Cursor…) can query a dump.
+
+**Your dump never leaves your machine.** The app opens no network port, starts in offline mode, and AI is optional:
+nothing is sent unless you connect an AI and approve exactly what goes out.
+
+## Features
+
+| | |
+|---|---|
+| **Incident story** | The thread that crashed, the frame that was allocating, and the objects responsible, in one readable page. |
+| **Leak detectors** | Findings ranked by severity, each with evidence and fix guidance: oversized buffers, growing static collections, caches, and more. |
+| **Memory views** | Class histogram, dominator tree, retained sizes and the shortest path from a GC root. |
+| **Threads** | Every thread's stack with the local variables of each frame and how much memory each one keeps alive. |
+| **Your code, side by side** | Point it at your project folder, a git URL or an archive; frames open in a Monaco editor with go-to-definition. Works with any layout (Maven, Gradle, multi-module, generated sources). |
+| **Optional AI** | Use Claude Code or Codex CLI if installed, an Anthropic, OpenAI-compatible or Google Gemini API key, or a local model. You see an exact preview of what is sent, with values masked, and every AI claim is checked against the dump. |
+| **Reports** | Sanitised HTML and Markdown for GitHub, Azure DevOps, Linear or Jira. |
+| **CLI and MCP** | `heapai analyze` for terminals and CI; `heapai mcp` exposes read-only tools to any MCP client. |
+
+<table>
+<tr>
+<td><img src="docs/images/threads.png" alt="Threads view with frames and retained memory"></td>
+<td><img src="docs/images/code.png" alt="Code view: call stack, source with the allocating line, and frame values"></td>
+</tr>
+<tr>
+<td align="center">Threads, frames and what each one keeps alive</td>
+<td align="center">The allocating line in your code, with live frame values</td>
+</tr>
+</table>
+
+## Install
+
+### Desktop app (Windows 10/11)
+
+1. Download `Heap-Analyzer AI_<version>_x64-setup.exe` from the [latest release](https://github.com/Elamaran15/heapanalyzerai/releases/latest).
+2. Run it and start **Heap-Analyzer AI** from the Start menu. Windows 11 already has the WebView2 runtime it needs.
+
+Each release also contains a portable `heap-analyzer-ai.exe`, the `heapai.exe` CLI, and `SHA256SUMS.txt`. Builds are not
+code-signed yet, so Windows SmartScreen may ask you to confirm the first run; check the checksum if you want to be sure:
+
+```powershell
+Get-FileHash .\heapai.exe -Algorithm SHA256
+```
+
+### CLI only (Windows, Linux)
+
+Download `heapai.exe` from a release, or build it with Rust (CI tests it on Linux and Windows; macOS should work but is
+not tested yet):
+
+```bash
+cargo install --git https://github.com/Elamaran15/heapanalyzerai heapai
+```
+
+## Quick start
+
+**1. Get a heap dump** from the JVM that has the problem:
+
+```bash
+# from a running process (find the pid with: jcmd -l)
+jcmd <pid> GC.heap_dump /tmp/app.hprof
+
+# or have the JVM write one automatically when it runs out of memory
+java -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/tmp/ -jar app.jar
+```
+
+Compressed dumps (`.hprof.gz`, `.zip`, `.tar.gz`) open directly.
+
+**2. Open it.** Start the app and choose **Open heap dump**, or from a terminal:
+
+```powershell
+heap-analyzer-ai.exe C:\dumps\app.hprof --sources C:\code\my-service
+```
+
+`--sources` is optional; it links frames and classes to your code. You can also add or change source folders in the app.
+
+**3. Or use the CLI** for a quick summary in a terminal or a CI job:
+
+```bash
+heapai analyze app.hprof          # readable text
+heapai analyze app.hprof --json   # machine-readable
+```
+
+**4. Or ask your AI agent.** Register the read-only MCP server (the desktop app must be running; you approve each
+agent session in it):
+
+```bash
+claude mcp add heap-analyzer-ai -- heapai mcp --allow-dir /path/to/dumps
+```
+
+Only dumps inside `--allow-dir` folders can be opened.
+
+## Privacy and security
+
+- **Local first.** The app opens no network port. The UI talks to the engine only through Tauri IPC.
+- **Offline by default.** Nothing goes out until you turn offline mode off and connect an AI.
+- **You approve every send.** The AI screen shows exactly what will be sent, with secrets and personal values masked, and asks before each run.
+- **Heap content is untrusted.** Strings from a dump are never rendered as HTML and are labelled as untrusted when passed to an AI.
+- **Bounded parsing.** Every engine read is bounds-checked; a malformed or hostile dump returns an error instead of crashing.
+
+Found a vulnerability? Please report it privately; see [SECURITY.md](SECURITY.md).
+
+## Build from source
+
+| Tool | Version | Needed for |
+|---|---|---|
+| [Rust](https://rustup.rs) | stable | engine, CLI, desktop backend |
+| [Node.js](https://nodejs.org) | 24.x | desktop UI |
+| [pnpm](https://pnpm.io) | 12.15.0 (`npm i -g pnpm@12.15.0`) | desktop UI |
+| MSVC build tools + WebView2 | Windows only | desktop app |
+
+```bash
+git clone https://github.com/Elamaran15/heapanalyzerai.git
+cd heapanalyzerai
+
+# CLI and MCP server
+cargo build --release -p heapai
+./target/release/heapai analyze path/to/app.hprof
+
+# Desktop app
+cd apps/desktop
+pnpm install
+pnpm tauri dev                 # run it with hot reload
+pnpm tauri build               # Windows installer in target/release/bundle/nsis/
+pnpm tauri build --no-bundle   # just the exe, UI embedded
+```
+
+> Build the desktop app with `pnpm tauri build`, not plain `cargo build --release`: without the Tauri CLI the exe
+> looks for the UI on the dev server and shows "can't reach this page".
+
+Want to try the UI without a dump? `pnpm dev` in `apps/desktop` serves it in a browser with built-in sample data.
+
+Run the tests:
+
+```bash
+cargo test --workspace         # engine, CLI, AI and desktop backend
+cd apps/desktop && pnpm test   # UI unit tests
+cd apps/desktop && pnpm e2e    # end-to-end tests (Playwright)
+```
+
+## Project layout
+
+```
+crates/heap-core     HPROF parser, object index, size model, retention, leak detectors, threads, crash site
+crates/heap-ingest   opening dumps and archives, workspaces, git and archive sources
+crates/code-index    Java source indexing and navigation
+crates/ai-core       AI providers, playbook, consent, budget and checked claims
+crates/privacy       masking, egress cleaning, audit log
+crates/report        HTML / Markdown / CSV reports
+crates/heapai        the `heapai` CLI and MCP server
+apps/desktop         Tauri 2 shell (src-tauri/) and React + Monaco UI (src/)
+docs/                user guide, architecture, developer guide, ADRs
+```
+
+## Documentation
+
+- [User guide](docs/USER-GUIDE.md): installing, opening dumps, connecting sources and AI, the CLI and MCP server
+- [Architecture](docs/ARCHITECTURE.md): crates, data flows and trust boundaries
+- [Developer guide](docs/DEVELOPER-GUIDE.md): running, debugging, testing and changing the code
+- [Architecture decisions](docs/adr/)
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first; it covers the build,
+the tests, and the few hard rules (for example: never commit a heap dump, and new dependencies must have permissive
+licences).
+
+## License
+
+Licensed under either of
+
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
+- MIT license ([LICENSE-MIT](LICENSE-MIT))
+
+at your option. Unless you explicitly state otherwise, any contribution you submit for inclusion in this project, as
+defined in the Apache-2.0 license, is dual licensed as above, without any additional terms or conditions.

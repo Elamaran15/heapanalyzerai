@@ -1,0 +1,2 @@
+# The AI playbook is compiled into prompts: keep it byte-identical on every OS.
+crates/ai-core/playbook/* text eol=lf

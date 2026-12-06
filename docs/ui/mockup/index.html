@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heap-Analyzer AI mockup</title>
+<!-- Static design mockup (no build, no network). Data is synthetic. Views: #story #threads #threads-open #flow #code #palette ; ?theme=light|dark ; ?mode=plain|expert -->
+<link rel="stylesheet" href="mockup.css?v=5">
+</head>
+<body>
+<div class="shell" id="shell">
+  <header class="titlebar" role="banner">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Heap-Analyzer AI</div>
+    <nav class="crumbs" aria-label="Open analysis">
+      <span class="crumb">shop-api-2026-10-27.hprof</span>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span class="crumb dim">captured 03:02 UTC</span>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span class="crumb dim">sources: shop-api @ main</span>
+    </nav>
+    <button class="search-trigger" id="openPalette" aria-keyshortcuts="Control+K">
+      <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
+      <span>Search threads, classes, files, commands</span><kbd>Ctrl K</kbd>
+    </button>
+    <div class="seg" role="radiogroup" aria-label="Detail level">
+      <button role="radio" data-mode="plain" aria-checked="false">Plain</button>
+      <button role="radio" data-mode="expert" aria-checked="true">Expert</button>
+    </div>
+    <button class="icon-btn" id="themeBtn" aria-label="Switch light or dark theme">
+      <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>
+    </button>
+  </header>
+
+  <nav class="activity" aria-label="Views">
+    <a href="#story" data-view="story" title="Incident story (Ctrl 1)"><svg class="i" viewBox="0 0 20 20"><path d="M4 3h9l3 3v11H4z"/><path d="M7 8h6M7 11h6M7 14h4"/></svg><span class="sr">Incident story</span></a>
+    <a href="#threads" data-view="threads" title="Threads (Ctrl 2)"><svg class="i" viewBox="0 0 20 20"><path d="M4 4v12M10 4v12M16 4v12"/><circle cx="4" cy="8" r="1.6"/><circle cx="10" cy="12" r="1.6"/><circle cx="16" cy="6" r="1.6"/></svg><span class="sr">Threads</span><span class="badge" aria-label="1 crashed thread">1</span></a>
+    <a href="#code" data-view="code" title="Code (Ctrl 3)"><svg class="i" viewBox="0 0 20 20"><path d="m7 6-4 4 4 4M13 6l4 4-4 4"/></svg><span class="sr">Code</span></a>
+    <a href="#memory" data-view="memory" title="Memory by class (Ctrl 4)"><svg class="i" viewBox="0 0 20 20"><rect x="3" y="11" width="3" height="6"/><rect x="8.5" y="6" width="3" height="11"/><rect x="14" y="3" width="3" height="14"/></svg><span class="sr">Memory by class</span></a>
+    <a href="#findings" data-view="findings" class="soon" title="Findings (needs retained sizes, next engine release)"><svg class="i" viewBox="0 0 20 20"><path d="M5 17V3M5 4h10l-2 3.5 2 3.5H5"/></svg><span class="sr">Findings</span></a>
+    <span class="spacer"></span>
+    <a href="#story" data-view="ai" title="AI panel (Ctrl I)"><svg class="i" viewBox="0 0 20 20"><path d="M10 2.5 11.8 8.2 17.5 10l-5.7 1.8L10 17.5l-1.8-5.7L2.5 10l5.7-1.8z"/></svg><span class="sr">AI panel</span></a>
+    <a href="#settings" data-view="settings" title="Settings"><svg class="i" viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2v2.5M10 15.5V18M2 10h2.5M15.5 10H18M4.3 4.3l1.8 1.8M13.9 13.9l1.8 1.8M4.3 15.7l1.8-1.8M13.9 6.1l1.8-1.8"/></svg><span class="sr">Settings</span></a>
+  </nav>
+
+  <aside class="side" id="side" aria-label="Side panel"></aside>
+  <div class="splitter" role="separator" aria-orientation="vertical" aria-label="Resize side panel" tabindex="0"></div>
+  <main class="main" id="main"></main>
+  <div class="splitter" id="aiSplit" role="separator" aria-orientation="vertical" aria-label="Resize AI panel" tabindex="0"></div>
+  <aside class="ai" id="ai" aria-label="AI panel"></aside>
+
+  <footer class="status" role="contentinfo">
+    <span class="st st-crash"><svg class="i" viewBox="0 0 16 16"><path d="M8 2 15 14H1z"/><path d="M8 6.5v3.2M8 11.6v.2"/></svg>Crash site certain</span>
+    <span class="st">678 MB in 3.48 M objects</span>
+    <span class="st">9 threads</span>
+    <span class="st st-ok"><svg class="i" viewBox="0 0 16 16"><path d="m3 8.5 3 3 7-7"/></svg>412 source files</span>
+    <span class="st grow"></span>
+    <span class="st" id="stCursor"></span>
+    <span class="st st-ai"><svg class="i" viewBox="0 0 16 16"><path d="M8 2 9.3 6.7 14 8l-4.7 1.3L8 14l-1.3-4.7L2 8l4.7-1.3z"/></svg>AI: local model</span>
+    <span class="st st-ok"><svg class="i" viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="7" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Nothing has left this computer</span>
+  </footer>
+</div>
+
+<div class="palette-backdrop" id="palette" hidden>
+  <div class="palette" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="pal-input"><svg class="i" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><input id="palInput" value="readf" aria-label="Search" autocomplete="off"></div>
+    <div class="pal-list" role="listbox" id="palList"></div>
+    <div class="pal-foot"><span><kbd>Enter</kbd> open</span><span><kbd>Ctrl Enter</kbd> open beside</span><span><kbd>&gt;</kbd> commands</span><span><kbd>@</kbd> threads</span><span><kbd>#</kbd> classes</span></div>
+  </div>
+</div>
+
+<script src="data.js?v=5"></script>
+<script src="mockup.js?v=5"></script>
+</body>
+</html>

@@ -1,0 +1,5896 @@
+{
+ "mat_version": "1.17.0.202606011933",
+ "dump": {
+  "name": "xs-mixed",
+  "bytes": 46458790
+ },
+ "reachable_bytes": 41082933,
+ "histogram": [
+  {
+   "class": "byte[]",
+   "objects": 49900,
+   "shallow": 36822344
+  },
+  {
+   "class": "java.util.HashMap$Node[]",
+   "objects": 13480,
+   "shallow": 1110176
+  },
+  {
+   "class": "java.util.HashMap",
+   "objects": 13485,
+   "shallow": 647280
+  },
+  {
+   "class": "java.util.HashMap$Node",
+   "objects": 17701,
+   "shallow": 566432
+  },
+  {
+   "class": "byte[][]",
+   "objects": 12000,
+   "shallow": 384000
+  },
+  {
+   "class": "java.lang.String",
+   "objects": 15820,
+   "shallow": 379680
+  },
+  {
+   "class": "java.lang.Object[]",
+   "objects": 1482,
+   "shallow": 257248
+  },
+  {
+   "class": "java.lang.Integer",
+   "objects": 12134,
+   "shallow": 194144
+  },
+  {
+   "class": "com.example.leaks.sql.BufferedRow",
+   "objects": 12000,
+   "shallow": 192000
+  },
+  {
+   "class": "char[]",
+   "objects": 220,
+   "shallow": 61000
+  },
+  {
+   "class": "java.util.concurrent.ConcurrentHashMap$Node",
+   "objects": 1443,
+   "shallow": 46176
+  },
+  {
+   "class": "com.example.leaks.cache.CatalogEntry",
+   "objects": 1792,
+   "shallow": 43008
+  },
+  {
+   "class": "com.example.leaks.repo.PriceRuleRepository",
+   "objects": 1200,
+   "shallow": 28800
+  },
+  {
+   "class": "java.lang.ref.SoftReference[]",
+   "objects": 282,
+   "shallow": 21432
+  },
+  {
+   "class": "com.example.leaks.repo.PriceRuleRepository$1",
+   "objects": 1200,
+   "shallow": 19200
+  },
+  {
+   "class": "java.util.concurrent.ConcurrentHashMap$Node[]",
+   "objects": 44,
+   "shallow": 18112
+  },
+  {
+   "class": "java.lang.Class",
+   "objects": 1105,
+   "shallow": 15832
+  },
+  {
+   "class": "com.example.leaks.http.CallHandler",
+   "objects": 600,
+   "shallow": 14400
+  },
+  {
+   "class": "java.lang.invoke.MethodType",
+   "objects": 335,
+   "shallow": 13400
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$Name",
+   "objects": 407,
+   "shallow": 13024
+  },
+  {
+   "class": "java.lang.invoke.MemberName",
+   "objects": 316,
+   "shallow": 12640
+  },
+  {
+   "class": "java.lang.invoke.MethodType$ConcurrentWeakInternSet$WeakEntry",
+   "objects": 347,
+   "shallow": 11104
+  },
+  {
+   "class": "com.example.leaks.http.EndpointMetadata",
+   "objects": 600,
+   "shallow": 9600
+  },
+  {
+   "class": "com.example.leaks.http.CallTemplate",
+   "objects": 600,
+   "shallow": 9600
+  },
+  {
+   "class": "java.lang.invoke.MethodHandle[]",
+   "objects": 54,
+   "shallow": 9432
+  },
+  {
+   "class": "java.lang.Class[]",
+   "objects": 290,
+   "shallow": 9184
+  },
+  {
+   "class": "java.lang.module.ModuleDescriptor$Exports",
+   "objects": 367,
+   "shallow": 8808
+  },
+  {
+   "class": "int[]",
+   "objects": 35,
+   "shallow": 8672
+  },
+  {
+   "class": "java.lang.String[]",
+   "objects": 161,
+   "shallow": 8152
+  },
+  {
+   "class": "java.util.ImmutableCollections$Set12",
+   "objects": 258,
+   "shallow": 6192
+  },
+  {
+   "class": "java.lang.Long",
+   "objects": 256,
+   "shallow": 6144
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm",
+   "objects": 125,
+   "shallow": 6000
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$Name[]",
+   "objects": 130,
+   "shallow": 5632
+  },
+  {
+   "class": "java.net.URI",
+   "objects": 63,
+   "shallow": 5040
+  },
+  {
+   "class": "java.lang.invoke.MethodTypeForm",
+   "objects": 154,
+   "shallow": 4928
+  },
+  {
+   "class": "java.lang.ref.SoftReference",
+   "objects": 120,
+   "shallow": 4800
+  },
+  {
+   "class": "java.lang.invoke.ResolvedMethodName",
+   "objects": 281,
+   "shallow": 4496
+  },
+  {
+   "class": "java.lang.module.ModuleDescriptor$Requires",
+   "objects": 138,
+   "shallow": 4416
+  },
+  {
+   "class": "java.lang.module.ModuleDescriptor",
+   "objects": 63,
+   "shallow": 4032
+  },
+  {
+   "class": "java.util.ImmutableCollections$SetN",
+   "objects": 163,
+   "shallow": 3912
+  },
+  {
+   "class": "java.util.concurrent.ConcurrentHashMap",
+   "objects": 59,
+   "shallow": 3776
+  },
+  {
+   "class": "jdk.internal.module.ModuleReferenceImpl",
+   "objects": 63,
+   "shallow": 3528
+  },
+  {
+   "class": "java.util.HashSet",
+   "objects": 208,
+   "shallow": 3328
+  },
+  {
+   "class": "java.lang.Module",
+   "objects": 69,
+   "shallow": 3312
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$NamedFunction",
+   "objects": 137,
+   "shallow": 3288
+  },
+  {
+   "class": "java.lang.invoke.DirectMethodHandle",
+   "objects": 64,
+   "shallow": 2560
+  },
+  {
+   "class": "java.lang.Object",
+   "objects": 157,
+   "shallow": 2512
+  },
+  {
+   "class": "char[][]",
+   "objects": 103,
+   "shallow": 2472
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$Kind",
+   "objects": 68,
+   "shallow": 2176
+  },
+  {
+   "class": "java.lang.Character",
+   "objects": 128,
+   "shallow": 2048
+  },
+  {
+   "class": "jdk.internal.loader.BuiltinClassLoader$LoadedModule",
+   "objects": 62,
+   "shallow": 1984
+  },
+  {
+   "class": "java.util.ImmutableCollections$List12",
+   "objects": 74,
+   "shallow": 1776
+  },
+  {
+   "class": "java.lang.invoke.LambdaFormEditor$Transform",
+   "objects": 35,
+   "shallow": 1680
+  },
+  {
+   "class": "java.lang.module.ModuleDescriptor$Provides",
+   "objects": 64,
+   "shallow": 1536
+  },
+  {
+   "class": "jdk.internal.module.ServicesCatalog$ServiceProvider",
+   "objects": 64,
+   "shallow": 1536
+  },
+  {
+   "class": "java.lang.module.ResolvedModule",
+   "objects": 63,
+   "shallow": 1512
+  },
+  {
+   "class": "jdk.internal.module.SystemModuleFinders$2",
+   "objects": 63,
+   "shallow": 1512
+  },
+  {
+   "class": "boolean[]",
+   "objects": 6,
+   "shallow": 1376
+  },
+  {
+   "class": "java.lang.Thread",
+   "objects": 13,
+   "shallow": 1352
+  },
+  {
+   "class": "long[]",
+   "objects": 5,
+   "shallow": 1104
+  },
+  {
+   "class": "java.lang.Long[]",
+   "objects": 1,
+   "shallow": 1040
+  },
+  {
+   "class": "java.lang.Integer[]",
+   "objects": 1,
+   "shallow": 1040
+  },
+  {
+   "class": "java.io.ObjectStreamField",
+   "objects": 26,
+   "shallow": 1040
+  },
+  {
+   "class": "java.lang.invoke.VarHandle$AccessMode",
+   "objects": 31,
+   "shallow": 992
+  },
+  {
+   "class": "jdk.internal.module.SystemModuleFinders$3",
+   "objects": 61,
+   "shallow": 976
+  },
+  {
+   "class": "java.lang.invoke.DirectMethodHandle$Accessor",
+   "objects": 20,
+   "shallow": 960
+  },
+  {
+   "class": "sun.util.locale.BaseLocale",
+   "objects": 29,
+   "shallow": 928
+  },
+  {
+   "class": "java.util.Locale",
+   "objects": 29,
+   "shallow": 928
+  },
+  {
+   "class": "java.lang.reflect.AccessFlag",
+   "objects": 23,
+   "shallow": 920
+  },
+  {
+   "class": "sun.util.locale.LocaleObjectCache$CacheEntry",
+   "objects": 22,
+   "shallow": 880
+  },
+  {
+   "class": "java.lang.invoke.MemberName[]",
+   "objects": 6,
+   "shallow": 864
+  },
+  {
+   "class": "java.util.concurrent.locks.ReentrantLock$NonfairSync",
+   "objects": 24,
+   "shallow": 768
+  },
+  {
+   "class": "java.util.concurrent.CopyOnWriteArrayList",
+   "objects": 31,
+   "shallow": 744
+  },
+  {
+   "class": "java.util.ImmutableCollections$ListN",
+   "objects": 30,
+   "shallow": 720
+  },
+  {
+   "class": "java.lang.reflect.ClassFileFormatVersion",
+   "objects": 22,
+   "shallow": 704
+  },
+  {
+   "class": "java.lang.Thread$FieldHolder",
+   "objects": 17,
+   "shallow": 680
+  },
+  {
+   "class": "java.lang.invoke.BoundMethodHandle$Species_L",
+   "objects": 17,
+   "shallow": 680
+  },
+  {
+   "class": "java.security.AccessControlContext",
+   "objects": 17,
+   "shallow": 680
+  },
+  {
+   "class": "java.lang.invoke.Invokers",
+   "objects": 26,
+   "shallow": 624
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm[]",
+   "objects": 3,
+   "shallow": 624
+  },
+  {
+   "class": "sun.invoke.util.Wrapper",
+   "objects": 10,
+   "shallow": 560
+  },
+  {
+   "class": "java.util.concurrent.TimeUnit",
+   "objects": 7,
+   "shallow": 560
+  },
+  {
+   "class": "java.lang.Character[]",
+   "objects": 1,
+   "shallow": 528
+  },
+  {
+   "class": "java.lang.invoke.DirectMethodHandle$Constructor",
+   "objects": 10,
+   "shallow": 480
+  },
+  {
+   "class": "java.lang.OutOfMemoryError",
+   "objects": 12,
+   "shallow": 480
+  },
+  {
+   "class": "java.util.ArrayList",
+   "objects": 19,
+   "shallow": 456
+  },
+  {
+   "class": "char[][][]",
+   "objects": 1,
+   "shallow": 432
+  },
+  {
+   "class": "java.lang.ThreadLocal$ThreadLocalMap$Entry[]",
+   "objects": 5,
+   "shallow": 400
+  },
+  {
+   "class": "java.lang.invoke.BoundMethodHandle$Species_LL",
+   "objects": 10,
+   "shallow": 400
+  },
+  {
+   "class": "java.util.concurrent.locks.ReentrantLock",
+   "objects": 24,
+   "shallow": 384
+  },
+  {
+   "class": "java.lang.invoke.BoundMethodHandle$SpeciesData",
+   "objects": 8,
+   "shallow": 384
+  },
+  {
+   "class": "java.util.regex.Pattern$BmpCharProperty",
+   "objects": 15,
+   "shallow": 360
+  },
+  {
+   "class": "java.lang.invoke.MethodType[]",
+   "objects": 8,
+   "shallow": 352
+  },
+  {
+   "class": "sun.invoke.util.Wrapper[]",
+   "objects": 5,
+   "shallow": 336
+  },
+  {
+   "class": "java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject",
+   "objects": 14,
+   "shallow": 336
+  },
+  {
+   "class": "short[]",
+   "objects": 5,
+   "shallow": 336
+  },
+  {
+   "class": "java.lang.invoke.BoundMethodHandle$SpeciesData[]",
+   "objects": 8,
+   "shallow": 320
+  },
+  {
+   "class": "java.lang.ref.ReferenceQueue",
+   "objects": 10,
+   "shallow": 320
+  },
+  {
+   "class": "sun.util.locale.BaseLocale$Key",
+   "objects": 10,
+   "shallow": 320
+  },
+  {
+   "class": "java.util.regex.Pattern$Curly",
+   "objects": 10,
+   "shallow": 320
+  },
+  {
+   "class": "java.lang.invoke.MethodHandleImpl$IntrinsicMethodHandle",
+   "objects": 6,
+   "shallow": 288
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$Kind[]",
+   "objects": 1,
+   "shallow": 288
+  },
+  {
+   "class": "jdk.internal.org.objectweb.asm.Type",
+   "objects": 9,
+   "shallow": 288
+  },
+  {
+   "class": "java.util.stream.StreamOpFlag",
+   "objects": 6,
+   "shallow": 288
+  },
+  {
+   "class": "java.io.ObjectStreamField[]",
+   "objects": 10,
+   "shallow": 280
+  },
+  {
+   "class": "java.lang.invoke.MethodHandleImpl$Intrinsic",
+   "objects": 11,
+   "shallow": 264
+  },
+  {
+   "class": "java.lang.invoke.SimpleMethodHandle",
+   "objects": 8,
+   "shallow": 256
+  },
+  {
+   "class": "java.util.EnumMap",
+   "objects": 6,
+   "shallow": 240
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$NamedFunction[]",
+   "objects": 5,
+   "shallow": 240
+  },
+  {
+   "class": "java.lang.invoke.BoundMethodHandle$Species_LJ",
+   "objects": 5,
+   "shallow": 240
+  },
+  {
+   "class": "java.nio.file.StandardOpenOption",
+   "objects": 10,
+   "shallow": 240
+  },
+  {
+   "class": "java.security.ProtectionDomain",
+   "objects": 6,
+   "shallow": 240
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$BasicType",
+   "objects": 6,
+   "shallow": 240
+  },
+  {
+   "class": "java.lang.invoke.VarHandleReferences$FieldInstanceReadWrite",
+   "objects": 5,
+   "shallow": 240
+  },
+  {
+   "class": "java.nio.charset.CoderResult",
+   "objects": 10,
+   "shallow": 240
+  },
+  {
+   "class": "java.lang.Package",
+   "objects": 7,
+   "shallow": 224
+  },
+  {
+   "class": "java.lang.ThreadLocal$ThreadLocalMap$Entry",
+   "objects": 7,
+   "shallow": 224
+  },
+  {
+   "class": "java.nio.DirectByteBufferR",
+   "objects": 3,
+   "shallow": 216
+  },
+  {
+   "class": "java.lang.reflect.AccessFlag$Location",
+   "objects": 9,
+   "shallow": 216
+  },
+  {
+   "class": "java.util.regex.Pattern$$Lambda+0x80000002a",
+   "objects": 13,
+   "shallow": 208
+  },
+  {
+   "class": "sun.util.locale.provider.LocaleProviderAdapter$Type",
+   "objects": 5,
+   "shallow": 200
+  },
+  {
+   "class": "java.security.CodeSource",
+   "objects": 5,
+   "shallow": 200
+  },
+  {
+   "class": "java.util.WeakHashMap$Entry",
+   "objects": 5,
+   "shallow": 200
+  },
+  {
+   "class": "java.lang.invoke.BoundMethodHandle$Species_LLLL",
+   "objects": 4,
+   "shallow": 192
+  },
+  {
+   "class": "java.util.regex.Pattern$GroupHead",
+   "objects": 8,
+   "shallow": 192
+  },
+  {
+   "class": "java.util.Hashtable$Entry",
+   "objects": 6,
+   "shallow": 192
+  },
+  {
+   "class": "java.util.regex.Pattern$GroupTail",
+   "objects": 8,
+   "shallow": 192
+  },
+  {
+   "class": "java.net.URL",
+   "objects": 3,
+   "shallow": 192
+  },
+  {
+   "class": "java.util.concurrent.ThreadPoolExecutor$Worker",
+   "objects": 4,
+   "shallow": 192
+  },
+  {
+   "class": "java.security.ProtectionDomain[]",
+   "objects": 8,
+   "shallow": 192
+  },
+  {
+   "class": "java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode",
+   "objects": 6,
+   "shallow": 192
+  },
+  {
+   "class": "java.lang.invoke.VarForm",
+   "objects": 6,
+   "shallow": 192
+  },
+  {
+   "class": "java.util.regex.Pattern",
+   "objects": 2,
+   "shallow": 176
+  },
+  {
+   "class": "java.util.concurrent.atomic.AtomicInteger",
+   "objects": 11,
+   "shallow": 176
+  },
+  {
+   "class": "java.util.regex.Pattern$Branch",
+   "objects": 5,
+   "shallow": 160
+  },
+  {
+   "class": "java.lang.invoke.VarHandle$AccessType",
+   "objects": 5,
+   "shallow": 160
+  },
+  {
+   "class": "java.util.concurrent.ThreadPoolExecutor",
+   "objects": 2,
+   "shallow": 160
+  },
+  {
+   "class": "sun.util.resources.Bundles$BundleReference",
+   "objects": 4,
+   "shallow": 160
+  },
+  {
+   "class": "jdk.internal.misc.InternalLock",
+   "objects": 9,
+   "shallow": 144
+  },
+  {
+   "class": "java.util.concurrent.atomic.AtomicLong",
+   "objects": 6,
+   "shallow": 144
+  },
+  {
+   "class": "java.util.regex.Pattern$BmpCharPropertyGreedy",
+   "objects": 6,
+   "shallow": 144
+  },
+  {
+   "class": "java.lang.Thread$State",
+   "objects": 6,
+   "shallow": 144
+  },
+  {
+   "class": "java.lang.ThreadGroup",
+   "objects": 3,
+   "shallow": 144
+  },
+  {
+   "class": "java.nio.DirectByteBuffer",
+   "objects": 2,
+   "shallow": 144
+  },
+  {
+   "class": "java.util.Hashtable",
+   "objects": 3,
+   "shallow": 144
+  },
+  {
+   "class": "java.lang.invoke.VarHandle$AccessMode[]",
+   "objects": 1,
+   "shallow": 144
+  },
+  {
+   "class": "java.lang.module.ModuleDescriptor$Modifier",
+   "objects": 4,
+   "shallow": 128
+  },
+  {
+   "class": "java.lang.module.ModuleDescriptor$Requires$Modifier",
+   "objects": 4,
+   "shallow": 128
+  },
+  {
+   "class": "sun.util.resources.Bundles$CacheKey",
+   "objects": 4,
+   "shallow": 128
+  },
+  {
+   "class": "sun.nio.cs.SingleByte$Encoder",
+   "objects": 2,
+   "shallow": 128
+  },
+  {
+   "class": "jdk.internal.loader.NativeLibraries",
+   "objects": 4,
+   "shallow": 128
+  },
+  {
+   "class": "java.lang.ref.WeakReference",
+   "objects": 4,
+   "shallow": 128
+  },
+  {
+   "class": "java.util.Hashtable$Entry[]",
+   "objects": 3,
+   "shallow": 128
+  },
+  {
+   "class": "java.util.ImmutableCollections$MapN",
+   "objects": 4,
+   "shallow": 128
+  },
+  {
+   "class": "java.lang.invoke.VarHandle$AccessDescriptor",
+   "objects": 3,
+   "shallow": 120
+  },
+  {
+   "class": "java.lang.module.ModuleDescriptor$Opens",
+   "objects": 5,
+   "shallow": 120
+  },
+  {
+   "class": "jdk.internal.vm.SharedThreadContainer",
+   "objects": 3,
+   "shallow": 120
+  },
+  {
+   "class": "java.io.FileDescriptor",
+   "objects": 3,
+   "shallow": 120
+  },
+  {
+   "class": "jdk.internal.loader.NativeLibraries$NativeLibraryImpl",
+   "objects": 3,
+   "shallow": 120
+  },
+  {
+   "class": "sun.nio.fs.WindowsPathType",
+   "objects": 5,
+   "shallow": 120
+  },
+  {
+   "class": "java.util.stream.StreamOpFlag$Type",
+   "objects": 5,
+   "shallow": 120
+  },
+  {
+   "class": "java.util.regex.Pattern$Node[]",
+   "objects": 5,
+   "shallow": 120
+  },
+  {
+   "class": "java.lang.ThreadLocal$ThreadLocalMap",
+   "objects": 5,
+   "shallow": 120
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$BasicType[]",
+   "objects": 3,
+   "shallow": 120
+  },
+  {
+   "class": "java.nio.DirectIntBufferRU",
+   "objects": 2,
+   "shallow": 112
+  },
+  {
+   "class": "java.nio.HeapByteBuffer",
+   "objects": 2,
+   "shallow": 112
+  },
+  {
+   "class": "java.lang.invoke.BoundMethodHandle$Species_LLLLL",
+   "objects": 2,
+   "shallow": 112
+  },
+  {
+   "class": "java.lang.reflect.AccessFlag[]",
+   "objects": 1,
+   "shallow": 112
+  },
+  {
+   "class": "sun.nio.cs.StreamEncoder",
+   "objects": 2,
+   "shallow": 112
+  },
+  {
+   "class": "jdk.internal.misc.InnocuousThread",
+   "objects": 1,
+   "shallow": 112
+  },
+  {
+   "class": "java.lang.ref.Finalizer$FinalizerThread",
+   "objects": 1,
+   "shallow": 112
+  },
+  {
+   "class": "com.example.leaks.worker.BatchWorker",
+   "objects": 1,
+   "shallow": 112
+  },
+  {
+   "class": "java.lang.ref.Reference$ReferenceHandler",
+   "objects": 1,
+   "shallow": 104
+  },
+  {
+   "class": "java.lang.reflect.ClassFileFormatVersion[]",
+   "objects": 1,
+   "shallow": 104
+  },
+  {
+   "class": "java.lang.invoke.LambdaFormEditor$Transform[]",
+   "objects": 3,
+   "shallow": 96
+  },
+  {
+   "class": "java.util.concurrent.ForkJoinPool",
+   "objects": 1,
+   "shallow": 96
+  },
+  {
+   "class": "jdk.internal.loader.ClassLoaders$AppClassLoader",
+   "objects": 1,
+   "shallow": 96
+  },
+  {
+   "class": "java.security.ProtectionDomain$Key",
+   "objects": 6,
+   "shallow": 96
+  },
+  {
+   "class": "java.util.stream.StreamShape",
+   "objects": 4,
+   "shallow": 96
+  },
+  {
+   "class": "java.lang.invoke.MethodHandles$Lookup",
+   "objects": 3,
+   "shallow": 96
+  },
+  {
+   "class": "sun.util.locale.BaseLocale[]",
+   "objects": 1,
+   "shallow": 96
+  },
+  {
+   "class": "jdk.internal.loader.ClassLoaders$PlatformClassLoader",
+   "objects": 1,
+   "shallow": 96
+  },
+  {
+   "class": "java.io.PrintStream",
+   "objects": 2,
+   "shallow": 96
+  },
+  {
+   "class": "java.security.Principal[]",
+   "objects": 6,
+   "shallow": 96
+  },
+  {
+   "class": "jdk.internal.loader.ClassLoaders$BootClassLoader",
+   "objects": 1,
+   "shallow": 96
+  },
+  {
+   "class": "com.example.leaks.tl.ScratchContext",
+   "objects": 4,
+   "shallow": 96
+  },
+  {
+   "class": "java.util.regex.Pattern$Qtype",
+   "objects": 4,
+   "shallow": 96
+  },
+  {
+   "class": "java.lang.invoke.MethodHandleImpl$AsVarargsCollector",
+   "objects": 2,
+   "shallow": 96
+  },
+  {
+   "class": "jdk.internal.jimage.ImageReader$SharedImageReader",
+   "objects": 1,
+   "shallow": 96
+  },
+  {
+   "class": "jdk.internal.util.ClassFileDumper",
+   "objects": 3,
+   "shallow": 96
+  },
+  {
+   "class": "jdk.internal.ref.CleanerImpl$PhantomCleanableRef",
+   "objects": 2,
+   "shallow": 96
+  },
+  {
+   "class": "java.util.HexFormat",
+   "objects": 3,
+   "shallow": 96
+  },
+  {
+   "class": "java.util.Locale$Category",
+   "objects": 2,
+   "shallow": 96
+  },
+  {
+   "class": "java.text.DecimalFormatSymbols",
+   "objects": 1,
+   "shallow": 88
+  },
+  {
+   "class": "java.util.concurrent.ForkJoinPool$WorkQueue[]",
+   "objects": 1,
+   "shallow": 80
+  },
+  {
+   "class": "java.util.WeakHashMap$Entry[]",
+   "objects": 1,
+   "shallow": 80
+  },
+  {
+   "class": "sun.util.cldr.CLDRLocaleProviderAdapter",
+   "objects": 1,
+   "shallow": 80
+  },
+  {
+   "class": "java.lang.module.Configuration",
+   "objects": 2,
+   "shallow": 80
+  },
+  {
+   "class": "java.nio.ByteBuffer[]",
+   "objects": 1,
+   "shallow": 80
+  },
+  {
+   "class": "java.util.regex.Pattern$BranchConn",
+   "objects": 5,
+   "shallow": 80
+  },
+  {
+   "class": "java.lang.OutOfMemoryError[]",
+   "objects": 2,
+   "shallow": 80
+  },
+  {
+   "class": "java.lang.ref.NativeReferenceQueue",
+   "objects": 2,
+   "shallow": 80
+  },
+  {
+   "class": "java.io.BufferedOutputStream",
+   "objects": 2,
+   "shallow": 80
+  },
+  {
+   "class": "java.lang.invoke.MethodHandle[][]",
+   "objects": 2,
+   "shallow": 80
+  },
+  {
+   "class": "java.util.regex.Pattern$BitClass",
+   "objects": 5,
+   "shallow": 80
+  },
+  {
+   "class": "java.lang.invoke.VarHandleInts$FieldInstanceReadWrite",
+   "objects": 2,
+   "shallow": 80
+  },
+  {
+   "class": "java.util.HashMap$KeySet",
+   "objects": 5,
+   "shallow": 80
+  },
+  {
+   "class": "java.lang.ModuleLayer",
+   "objects": 2,
+   "shallow": 80
+  },
+  {
+   "class": "java.io.BufferedWriter",
+   "objects": 2,
+   "shallow": 80
+  },
+  {
+   "class": "java.util.stream.StreamOpFlag$Type[]",
+   "objects": 2,
+   "shallow": 80
+  },
+  {
+   "class": "java.util.concurrent.ConcurrentHashMap$KeySetView",
+   "objects": 3,
+   "shallow": 72
+  },
+  {
+   "class": "java.lang.ClassLoader",
+   "objects": 1,
+   "shallow": 72
+  },
+  {
+   "class": "java.lang.NamedPackage",
+   "objects": 3,
+   "shallow": 72
+  },
+  {
+   "class": "java.lang.ClassValue$Entry",
+   "objects": 2,
+   "shallow": 64
+  },
+  {
+   "class": "java.io.FileOutputStream",
+   "objects": 2,
+   "shallow": 64
+  },
+  {
+   "class": "java.security.Permissions",
+   "objects": 2,
+   "shallow": 64
+  },
+  {
+   "class": "java.nio.charset.CoderResult[]",
+   "objects": 2,
+   "shallow": 64
+  },
+  {
+   "class": "java.lang.invoke.MethodHandleImpl$Intrinsic[]",
+   "objects": 1,
+   "shallow": 64
+  },
+  {
+   "class": "jdk.internal.util.Preconditions$4",
+   "objects": 4,
+   "shallow": 64
+  },
+  {
+   "class": "java.lang.invoke.MethodHandles$Lookup$ClassOption",
+   "objects": 2,
+   "shallow": 64
+  },
+  {
+   "class": "java.util.stream.FindOps$FindOp",
+   "objects": 2,
+   "shallow": 64
+  },
+  {
+   "class": "java.lang.ref.ReferenceQueue$Null",
+   "objects": 2,
+   "shallow": 64
+  },
+  {
+   "class": "sun.security.util.LazyCodeSourcePermissionCollection",
+   "objects": 2,
+   "shallow": 64
+  },
+  {
+   "class": "jdk.internal.org.objectweb.asm.Label",
+   "objects": 1,
+   "shallow": 56
+  },
+  {
+   "class": "java.lang.reflect.AccessFlag$Location[]",
+   "objects": 1,
+   "shallow": 56
+  },
+  {
+   "class": "int[][]",
+   "objects": 1,
+   "shallow": 56
+  },
+  {
+   "class": "java.nio.file.StandardOpenOption[]",
+   "objects": 1,
+   "shallow": 56
+  },
+  {
+   "class": "java.lang.invoke.BoundMethodHandle$Specializer",
+   "objects": 1,
+   "shallow": 56
+  },
+  {
+   "class": "java.util.Properties",
+   "objects": 1,
+   "shallow": 56
+  },
+  {
+   "class": "java.util.regex.Pattern$Start",
+   "objects": 2,
+   "shallow": 48
+  },
+  {
+   "class": "java.lang.invoke.BoundMethodHandle$Species_LLJ",
+   "objects": 1,
+   "shallow": 48
+  },
+  {
+   "class": "jdk.internal.misc.Signal",
+   "objects": 2,
+   "shallow": 48
+  },
+  {
+   "class": "java.lang.invoke.BoundMethodHandle$Specializer$Factory",
+   "objects": 1,
+   "shallow": 48
+  },
+  {
+   "class": "java.io.OutputStreamWriter",
+   "objects": 2,
+   "shallow": 48
+  },
+  {
+   "class": "java.nio.charset.CodingErrorAction",
+   "objects": 3,
+   "shallow": 48
+  },
+  {
+   "class": "jdk.internal.misc.Signal$NativeHandler",
+   "objects": 2,
+   "shallow": 48
+  },
+  {
+   "class": "java.lang.RuntimePermission",
+   "objects": 2,
+   "shallow": 48
+  },
+  {
+   "class": "jdk.internal.jimage.ImageHeader",
+   "objects": 1,
+   "shallow": 48
+  },
+  {
+   "class": "java.lang.StringBuilder",
+   "objects": 2,
+   "shallow": 48
+  },
+  {
+   "class": "jdk.internal.module.ServicesCatalog",
+   "objects": 3,
+   "shallow": 48
+  },
+  {
+   "class": "java.util.regex.Pattern$$Lambda+0x80000002b",
+   "objects": 2,
+   "shallow": 48
+  },
+  {
+   "class": "java.util.concurrent.TimeUnit[]",
+   "objects": 1,
+   "shallow": 48
+  },
+  {
+   "class": "java.util.Collections$SetFromMap",
+   "objects": 2,
+   "shallow": 48
+  },
+  {
+   "class": "java.util.ResourceBundle$NoFallbackControl",
+   "objects": 3,
+   "shallow": 48
+  },
+  {
+   "class": "java.io.File$PathStatus",
+   "objects": 2,
+   "shallow": 48
+  },
+  {
+   "class": "java.util.concurrent.LinkedBlockingQueue",
+   "objects": 1,
+   "shallow": 48
+  },
+  {
+   "class": "java.util.WeakHashMap",
+   "objects": 1,
+   "shallow": 48
+  },
+  {
+   "class": "jdk.internal.reflect.ReflectionFactory$Config",
+   "objects": 2,
+   "shallow": 48
+  },
+  {
+   "class": "java.io.BufferedInputStream",
+   "objects": 1,
+   "shallow": 48
+  },
+  {
+   "class": "java.util.regex.Pattern$$Lambda+0x800000033",
+   "objects": 2,
+   "shallow": 48
+  },
+  {
+   "class": "java.lang.NullPointerException",
+   "objects": 1,
+   "shallow": 48
+  },
+  {
+   "class": "java.lang.Package$VersionInfo",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$Name[][]",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "java.util.ResourceBundle$2",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "sun.text.resources.cldr.ext.FormatData_en_IN",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "java.util.stream.StreamOpFlag[]",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "java.lang.invoke.VarHandleBooleans$FieldInstanceReadWrite",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "jdk.internal.ref.Cleaner",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "sun.nio.cs.StandardCharsets$Classes",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "sun.nio.cs.StandardCharsets$Aliases",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "sun.nio.fs.WindowsPath",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "sun.text.resources.cldr.FormatData_en",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "sun.util.locale.provider.LocaleResources$ResourceReference",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "sun.util.locale.provider.LocaleProviderAdapter$Type[]",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "sun.nio.cs.StandardCharsets$Cache",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "jdk.internal.event.ThreadSleepEvent",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "sun.text.resources.cldr.FormatData",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "java.lang.invoke.VarHandle$AccessType[]",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "sun.util.resources.Bundles$1",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "sun.util.locale.provider.LocaleResources",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "java.lang.VirtualMachineError",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "java.lang.Thread$State[]",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "sun.nio.fs.WindowsPathType[]",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "sun.text.resources.cldr.ext.FormatData_en_001",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "sun.util.locale.InternalLocaleBuilder",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "java.util.IdentityHashMap",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "jdk.internal.ref.CleanerImpl$CleanerCleanable",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "jdk.internal.loader.URLClassPath",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "java.lang.ArithmeticException",
+   "objects": 1,
+   "shallow": 40
+  },
+  {
+   "class": "java.util.ResourceBundle$SingleFormatControl",
+   "objects": 2,
+   "shallow": 32
+  },
+  {
+   "class": "java.util.regex.Pattern$Qtype[]",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "java.security.SecureClassLoader$CodeSourceKey",
+   "objects": 2,
+   "shallow": 32
+  },
+  {
+   "class": "java.security.BasicPermissionCollection",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "java.io.FileInputStream",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "java.io.File",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "jdk.internal.module.ArchivedModuleGraph",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "java.util.Collections$UnmodifiableMap",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "jdk.internal.loader.ClassLoaderValue",
+   "objects": 2,
+   "shallow": 32
+  },
+  {
+   "class": "java.lang.StackTraceElement[]",
+   "objects": 2,
+   "shallow": 32
+  },
+  {
+   "class": "java.util.concurrent.locks.AbstractQueuedSynchronizer$SharedNode",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "java.util.concurrent.SynchronousQueue",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "java.lang.annotation.Annotation[]",
+   "objects": 2,
+   "shallow": 32
+  },
+  {
+   "class": "java.lang.module.ModuleDescriptor$Modifier[]",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "jdk.internal.loader.URLClassPath$FileLoader",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "java.util.concurrent.ThreadLocalRandom",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "java.util.concurrent.locks.AbstractQueuedSynchronizer$ExclusiveNode",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "java.lang.ref.WeakReference[]",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "java.lang.ref.NativeReferenceQueue$Lock",
+   "objects": 2,
+   "shallow": 32
+  },
+  {
+   "class": "java.util.stream.StreamShape[]",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "java.lang.Boolean",
+   "objects": 2,
+   "shallow": 32
+  },
+  {
+   "class": "sun.nio.fs.NativeBuffer[]",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "java.nio.ByteOrder",
+   "objects": 2,
+   "shallow": 32
+  },
+  {
+   "class": "java.lang.ThreadGroup[]",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "java.lang.Module$ArchivedData",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "jdk.internal.loader.ArchivedClassLoaders",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "java.util.concurrent.CountDownLatch$Sync",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "java.lang.module.ModuleDescriptor$Requires$Modifier[]",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "sun.nio.fs.NativeBuffer",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "jdk.internal.org.objectweb.asm.ConstantDynamic",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "java.util.ArrayList$SubList",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "java.lang.module.ModuleDescriptor$Version",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "java.lang.ProcessHandleImpl",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "jdk.internal.org.objectweb.asm.Handle",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "jdk.internal.module.ServicesCatalog[]",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "java.util.HashMap$EntrySet",
+   "objects": 2,
+   "shallow": 32
+  },
+  {
+   "class": "java.nio.DirectByteBuffer$Deallocator",
+   "objects": 1,
+   "shallow": 32
+  },
+  {
+   "class": "java.util.Locale$Cache",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "sun.nio.fs.WindowsFileSystem",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "jdk.internal.jimage.ImageReader",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "java.lang.ClassValue$Version",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "java.util.Locale$Category[]",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "java.util.jar.Manifest[]",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "java.util.Collections$UnmodifiableRandomAccessList",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "java.util.concurrent.LinkedBlockingQueue$Node",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "sun.util.locale.provider.DecimalFormatSymbolsProviderImpl",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "java.util.OptionalInt",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "jdk.internal.module.SystemModuleFinders$SystemModuleReader",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "jdk.internal.vm.ThreadContainers$RootContainer$TrackingRootContainer",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "com.example.leaks.LeakLab$$Lambda+0x000001da3b006c98",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "sun.nio.fs.WindowsSecurityDescriptor",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "sun.nio.cs.MS1252",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "java.lang.invoke.VarHandles$1",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "java.util.concurrent.SynchronousQueue$Transferer",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "sun.nio.cs.UTF_16BE",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "jdk.internal.ref.CleanerImpl",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "sun.nio.cs.UTF_8",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "jdk.internal.module.SystemModuleFinders$SystemModuleFinder",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "java.lang.Double",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "sun.nio.ch.Util$BufferCache",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "java.net.URL[]",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "java.io.WinNTFileSystem",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "sun.nio.cs.StandardCharsets",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "java.util.ResourceBundle$Control$CandidateListCache",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "jdk.internal.module.ModuleHashes",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "java.lang.ClassValue$Entry[]",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "java.lang.ProcessHandleImpl$$Lambda+0x000001da3b04f670",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "sun.nio.cs.UTF_16LE",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "java.lang.invoke.MethodType$ConcurrentWeakInternSet",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "sun.nio.cs.ISO_8859_1",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "sun.nio.fs.NativeBuffer$Deallocator",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "sun.util.locale.BaseLocale$Cache",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "java.util.ArrayDeque",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "java.io.File$PathStatus[]",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "java.lang.invoke.MethodHandles$Lookup$ClassOption[]",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "java.util.Collections$EmptyMap",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "sun.nio.cs.UTF_16",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "sun.nio.cs.US_ASCII",
+   "objects": 1,
+   "shallow": 24
+  },
+  {
+   "class": "java.io.PrintStream$1",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.util.Locale$Builder",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.util.stream.FindOps$FindSink$OfInt$$Lambda+0x80000004b",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "sun.nio.ch.Util$1",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.nio.Bits$1",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "jdk.internal.module.ModuleTarget",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "float[]",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "sun.net.www.protocol.jar.Handler",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.reflect.AccessFlag$8",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.util.ResourceBundle$Control",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.util.Collections$EmptySet",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.reflect.AccessFlag$9",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "sun.nio.ch.FileDispatcherImpl",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "sun.util.resources.LocaleData$LocaleDataStrategy",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "sun.util.locale.InternalLocaleBuilder$CaseInsensitiveChar",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.invoke.ClassSpecializer$1",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.util.Optional",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "jdk.internal.misc.Unsafe",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.reflect.AccessFlag$14",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.util.Collections$EmptyIterator",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.util.regex.CharPredicates$$Lambda+0x800000026",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "sun.util.cldr.CLDRBaseLocaleDataMetaInfo",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "jdk.internal.util.Preconditions$2",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.ref.Cleaner",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.io.FileDescriptor$1",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.reflect.AccessFlag$5",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.nio.Buffer$1",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.util.concurrent.ForkJoinPool$DefaultForkJoinWorkerThreadFactory",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.util.concurrent.ThreadPoolExecutor$AbortPolicy",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "jdk.internal.misc.TerminatingThreadLocal$1",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.security.cert.Certificate[]",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "jdk.internal.jimage.ImageStringsReader",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.CharacterDataLatin1",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.ClassValue$Identity",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.Float",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.reflect.AccessFlag$11",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.reflect.AccessFlag$17",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.net.URL$3",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.reflect.AccessFlag$2",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.util.concurrent.ConcurrentHashMap$ValuesView",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "sun.util.cldr.CLDRLocaleProviderAdapter$$Lambda+0x800000064",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.reflect.AccessFlag$16",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.util.stream.FindOps$FindSink$OfInt$$Lambda+0x80000004a",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.text.DecimalFormatSymbols$$Lambda+0x80000000d",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.reflect.AccessFlag$7",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.util.ResourceBundle$1",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.nio.Buffer$2",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "sun.nio.fs.WindowsChannelFactory$1",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.Terminator$1",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "jdk.internal.jimage.ImageReaderFactory$1",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.net.URL$DefaultFactory",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.security.ProtectionDomain$JavaSecurityAccessImpl",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "sun.util.resources.LocaleData",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "jdk.internal.jimage.decompressor.Decompressor",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.module.ModuleDescriptor$1",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.reflect.AccessFlag$13",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.util.concurrent.CountDownLatch",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "jdk.internal.module.ArchivedBootLayer",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.util.regex.Pattern$LastNode",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.reflect.AccessFlag$4",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "jdk.internal.misc.ScopedMemoryAccess",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "sun.nio.fs.NativeBuffers$1",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.invoke.MethodHandleImpl$1",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.reflect.AccessFlag$18",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "jdk.internal.reflect.ReflectionFactory",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "sun.net.www.protocol.file.Handler",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.ProcessHandleImpl$$Lambda+0x000001da3b048aa0",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.util.IdentityHashMap$KeySet",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "jdk.internal.module.ModuleLoaderMap$Mapper",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.invoke.MemberName$Factory",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "double[]",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.util.Collections$EmptyList",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.reflect.AccessFlag$10",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.Runtime",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "jdk.internal.util.Preconditions$1",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.ref.Reference$1",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.reflect.AccessFlag$1",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.System$2",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.CharacterData00",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "sun.nio.fs.WindowsFileSystemProvider",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.util.concurrent.ForkJoinPool$2",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.nio.file.attribute.FileAttribute[]",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.reflect.AccessFlag$15",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.util.stream.FindOps$FindSink$OfInt$$Lambda+0x80000004c",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "jdk.internal.util.Preconditions$3",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.reflect.AccessFlag$6",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.util.WeakHashMap$KeySet",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.reflect.ReflectAccess",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "com.example.leaks.sql.BufferedResultSet",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "com.example.leaks.LeakLab$$Lambda+0x000001da3b006648",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "jdk.internal.module.ModulePatcher",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.util.EnumMap$1",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.ref.Cleaner$1",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.net.URI$1",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "sun.util.cldr.CLDRLocaleProviderAdapter$$Lambda+0x800000066",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.reflect.AccessFlag$12",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.String$CaseInsensitiveComparator",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.Throwable[]",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "com.example.leaks.sql.InvoiceQuery",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.util.regex.Pattern$Node",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.reflect.AccessFlag$3",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.util.stream.FindOps$FindSink$OfInt$$Lambda+0x800000049",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "sun.util.resources.cldr.provider.CLDRLocaleDataMetaInfo",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "sun.net.www.protocol.jrt.Handler",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.ThreadLocal",
+   "objects": 1,
+   "shallow": 16
+  },
+  {
+   "class": "java.lang.VirtualThread",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Collections$UnmodifiableCollection",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.access.JavaLangInvokeAccess",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Short",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b00a000",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.net.URI$Parser",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.loader.ClassLoaderHelper",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.BoundMethodHandle",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.ch.FileChannelImpl",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.reflect.DirectConstructorHandleAccessor",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.invoke.util.Wrapper$Format",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.StackTraceElement",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.InvokerBytecodeGenerator$ClassData",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.util.EnvUtils",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.reflect.FieldAccessor",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.file.Paths",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.loader.BootLoader",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.charset.CharsetDecoder",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.HeapCharBuffer",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ImmutableCollections",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.stream.IntPipeline$StatelessOp",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.cs.MS1252$Holder",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.IncompatibleClassChangeError",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.vm.vector.VectorSupport$VectorPayload",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.module.ModuleReference",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.TypeDescriptor$OfField",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.ConstantCallSite",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.jimage.NativeImageBuffer$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b008400",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b00a400",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.net.URLStreamHandler",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.loader.NativeLibraries$NativeLibraryContext$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.fs.WindowsNativeDispatcher$FirstStream",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b001400",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.LinkageError",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.misc.Blocker",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.org.objectweb.asm.MethodVisitor",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.access.JavaNetURLAccess",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.ArrayStoreException",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.SequencedCollection",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.util.locale.provider.JRELocaleProviderAdapter$$Lambda+0x80000006b",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.ConcurrentHashMap$ReservationNode",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.HashMap$KeyIterator",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.reflect.MagicAccessorImpl",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.loader.BuiltinClassLoader$5",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.ch.SocketChannelImpl",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.regex.Pattern$CharProperty",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.io.FilterOutputStream",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.vm.ThreadContainers$RootContainer",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.security.Guard",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.io.ByteArrayInputStream",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.MappedByteBuffer",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.stream.FindOps$FindSink",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Class$3",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ListIterator",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Map",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.util.locale.provider.JRELocaleProviderAdapter",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ImmutableCollections$Set12$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.constant.Constable",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.reflect.Modifier",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.vm.ThreadContainer",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.foreign.abi.NativeEntryPoint",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Character$CharacterCache",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.access.JavaLangRefAccess",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.InstantiationException",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.ref.FinalReference",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.StackWalker",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.org.objectweb.asm.FieldVisitor",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.access.JavaLangAccess",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.StringUTF16$CharsSpliterator",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.launcher.LauncherHelper",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b002400",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.NoSuchMethodException",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.VarHandleInts$FieldInstanceReadOnly",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.net.util.URLUtil",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.org.objectweb.asm.SymbolTable",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.stream.FindOps",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.ConcurrentMap",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.module.ModuleHashes$HashSupplier",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.module.ModuleResolution",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.file.attribute.FileAttribute",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.AbstractStringBuilder",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ImmutableCollections$MapN$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.MethodHandleInfo",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.AbstractExecutorService",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.AbstractMap$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.util.resources.LocaleData$LocaleDataResourceBundleProvider",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.MethodHandles$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.AbstractQueue",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.StringLatin1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.stream.FindOps$FindSink$OfInt",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.channels.InterruptibleChannel",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.StackOverflowError",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.util.locale.LocaleObjectCache",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.RandomAccess",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.charset.Charset",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.vm.PostVMInitHook",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.reflect.DelegatingClassLoader",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.module.SystemModuleFinders$SystemImage",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b003400",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b004400",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Exception",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Enum",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.function.Function",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "com.example.leaks.http.ClientFactory",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.reflect.RecordComponent",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.DirectIntBufferU",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.reflect.GenericDeclaration",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.foreign.abi.UpcallLinker$CallRegs",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.Invokers$Holder",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.vm.FillerObject",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Readable",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Runnable",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Formatter$FormatSpecifier",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Formatter$Conversion",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Random",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.StackFrameInfo",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.loader.NativeLibraries$CountedLock",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.util.SystemProps$Raw",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.TypeConvertingMethodAdapter",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.file.spi.FileSystemProvider",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b002800",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.ClassNotFoundException",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.regex.Pattern$Slice",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.charset.StandardCharsets",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$DMH+0x000001da3b00d800",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.access.JavaLangReflectAccess",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.stream.TerminalSink",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.net.URLStreamHandlerFactory",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.reflect.Constructor",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.util.resources.provider.LocaleDataProvider",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.PublicMethods$MethodList",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Collection",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ServiceLoader$Provider",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.VarHandleReferences$FieldInstanceReadOnly",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.fs.WindowsChannelFactory",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.vm.Continuation",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.stream.IntPipeline$Head",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.channels.SelectableChannel",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.io.Closeable",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Enumeration",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.StringConcatHelper",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.ThreadBuilders$BoundVirtualThread",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b010800",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.DelegatingMethodHandle",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ArrayList$SubList$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.io.Serializable",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Class$Atomic",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.ref.PhantomCleanable",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.BootstrapMethodError",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.ConcurrentHashMap$CollectionView",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Formatter$FixedString",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.reflect.DirectConstructorHandleAccessor$NativeAccessor",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.invoke.util.VerifyType",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.stream.Sink$ChainedInt",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.ForkJoinWorkerThread",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.file.Path",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.io.Win32ErrorMode",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ImmutableCollections$AbstractImmutableCollection",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.cs.Unicode",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.FutureTask",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.cs.ArrayDecoder",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.access.JavaNetUriAccess",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.reflect.Field",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.util.locale.StringTokenIterator",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.StringUTF16",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.security.util.Debug",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.vm.vector.VectorSupport$VectorMask",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.regex.Pattern$BmpCharPredicate",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.file.Files",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.VolatileCallSite",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.loader.NativeLibraries$LibraryPaths",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b008000",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.stream.PipelineHelper",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.module.ModuleFinder",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.spi.LocaleServiceProvider",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.io.FilterInputStream",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "com.example.leaks.LeakLab",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.security.SecureClassLoader$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.loader.NativeLibrary",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.Executor",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.fs.WindowsNativeDispatcher$DiskFreeSpace",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.text.spi.DecimalFormatSymbolsProvider",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.reflect.CallerSensitive",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b000400",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.InvokerBytecodeGenerator",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.fs.WindowsPathParser",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.MethodHandleStatics",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.org.objectweb.asm.MethodWriter",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.reflect.ReflectionFactory$GetReflectionFactoryAction",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.channels.SeekableByteChannel",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.InternalError",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.reflect.Method",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.List",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.org.objectweb.asm.Frame",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b010c00",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.fs.WindowsChannelFactory$2",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.reflect.MethodAccessorImpl",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.module.ModuleBootstrap$Counters",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaFormEditor$TransformKey",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.ForkJoinPool$ManagedBlocker",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.function.BiFunction",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.ThreadFactory",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.foreign.abi.ABIDescriptor",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.jimage.BasicImageReader",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b009000",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Queue",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.ref.PhantomReference",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.StackStreamFactory$AbstractStackWalker",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.org.objectweb.asm.FieldWriter",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b002000",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.util.resources.Bundles",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.FutureTask$WaitNode",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.security.PrivilegedExceptionAction",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.module.SystemModules$default",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.org.objectweb.asm.Symbol",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ImmutableCollections$AbstractImmutableMap",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.regex.Pattern$TreeInfo",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.ByteBuffer",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.security.SecureClassLoader$DebugHolder",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.ForkJoinPool$WorkQueue",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.ConcurrentHashMap$Segment[]",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.StringBuffer",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.KeyValueHolder",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$DMH+0x000001da3b007400",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.util.random.RandomSupport",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.ch.Streams",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.ch.NativeThreadSet",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.locks.AbstractQueuedSynchronizer",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "com.example.leaks.repo.Repository",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.module.Modules",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.io.DefaultFileSystem",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b00c400",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Long$LongCache",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.misc.CarrierThreadLocal",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.BaseVirtualThread",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.access.JavaIOPrintStreamAccess",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.VarHandleGuards",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.fs.WindowsPathParser$Result",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.security.action.GetPropertyAction",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Math",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.stream.TerminalOp",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.channels.FileChannel",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.ref.Reference",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.channels.WritableByteChannel",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.security.Principal",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.misc.PreviewFeatures",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.charset.spi.CharsetProvider",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.vm.PostVMInitHook$2",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Integer$IntegerCache",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b003000",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.misc.CDS",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ResourceBundle",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.SecurityManager",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.Future",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.jar.Manifest",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.misc.VM$BufferPool",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "com.example.leaks.cache.CatalogCache",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.reflect.AccessibleObject",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.util.locale.LanguageTag",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.AbstractMap$1$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.vm.vector.VectorSupport",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.ForkJoinPool$ForkJoinWorkerThreadFactory",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.TypeDescriptor",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Arrays",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.MethodHandleNatives$CallSiteContext",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.jimage.NativeImageBuffer",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.MethodHandles",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.BootstrapMethodInvoker",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Formatter$Flags",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.io.OutputStream",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.io.FileInputStream$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.LiveStackFrame",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.loader.NativeLibraries$NativeLibraryContext",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.MethodHandles$Lookup$ClassFile",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.fs.WindowsNativeDispatcher$FirstFile",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.fs.AbstractFileSystemProvider",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.jimage.ImageReaderFactory",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.ch.IOStatus",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Record",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.regex.Pattern$First",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.file.FileSystem",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.access.SharedSecrets",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.channels.ReadableByteChannel",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.ClassCastException",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Void",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b00c000",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.access.JavaUtilConcurrentFJPAccess",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.vm.ThreadContainers",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.vm.StackChunk",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ServiceLoader$3",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b004000",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.channels.SocketChannel",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.System",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "com.example.leaks.LeakLab$$Lambda+0x000001da3b006868",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.ch.DirectBuffer",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.DirectMethodHandle$2",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.VersionProps",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Dictionary",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.util.locale.provider.ResourceBundleBasedAdapter",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$DMH+0x000001da3b009400",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.CharSequence",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Formatter",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Class$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.io.FileCleanable",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.regex.Pattern$Begin",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.CharBuffer",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.util.resources.Bundles$2",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.ch.FileDispatcher",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.regex.MatchResult",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ArrayList$Itr",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.stream.IntPipeline$10$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.reflect.UnsafeStaticFieldAccessorImpl",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.file.FileSystems",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.util.resources.Bundles$Strategy",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.StringCoding",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.IntBuffer",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.module.SystemModulesMap",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b010000",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b00dc00",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.function.IntPredicate",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.cs.SingleByte",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.misc.MainMethodFinder",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.AbstractValidatingLambdaMetafactory",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.VarHandleBooleans$FieldInstanceReadOnly",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Appendable",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.TransferQueue",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.StrictMath",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b007c00",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.stream.AbstractPipeline",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.net.util.IPAddressUtil",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.misc.UnsafeConstants",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.MethodHandles$Lookup$ClassDefiner",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.fs.WindowsNativeDispatcher$AclInformation",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.VarHandle",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.IllegalArgumentException",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.InvokerBytecodeGenerator$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.spi.ResourceBundleProvider",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.BlockingQueue",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.channels.ScatteringByteChannel",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.org.objectweb.asm.AnnotationVisitor",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.HashMap$EntryIterator",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.function.Predicate",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.fs.WindowsNativeDispatcher",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.reflect.ConstructorAccessorImpl",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b010400",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.invoke.util.ValueConversions",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.misc.VM",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.stream.StreamOpFlag$MaskBuilder",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.ch.Util",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Error",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.util.PreHashedMap",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaFormBuffer",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.util.locale.provider.LocaleDataMetaInfo",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.charset.CharsetEncoder",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.security.AllPermission",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.util.resources.Bundles$CacheKeyReference",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.module.ModuleHashes$Builder",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b00ac00",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.VarHandles",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b003800",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b008c00",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Spliterator$OfPrimitive",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Deque",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.regex.ASCII",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.access.JavaIOFileDescriptorAccess",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.StackWalker$StackFrame",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.loader.NativeLibraries$2",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.org.objectweb.asm.Attribute",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.loader.AbstractClassLoaderValue",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.reflect.NativeConstructorAccessorImpl",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.fs.DefaultFileSystemProvider",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b001c00",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.reflect.Array",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.ReflectiveOperationException",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.Executors$RunnableAdapter",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.module.Builder",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.org.objectweb.asm.ByteVector",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.ConcurrentHashMap$ForwardingNode",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Iterable",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ServiceLoader$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ImmutableCollections$SetN$SetNIterator",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.vm.ContinuationScope",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.LinkedTransferQueue$DualNode",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Terminator",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b005800",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.channels.NetworkChannel",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Cloneable",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaProxyClassArchive",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.locks.ReentrantLock$Sync",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.AutoCloseable",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.ConcurrentHashMap$BaseIterator",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.NoSuchFieldException",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.HashMap$TreeNode",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.RejectedExecutionHandler",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Collections$UnmodifiableList",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.file.FileSystems$DefaultFileSystemHolder$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Class$ReflectionData",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.ref.Cleaner$Cleanable",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.random.RandomGenerator",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.ProcessHandle",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.vm.PostVMInitHook$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.reflect.FieldAccessorImpl",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.file.Watchable",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.misc.OSEnvironment",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b002c00",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Set",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.regex.Pattern$CharPropertyGreedy",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.cs.HistoricallyNamedCharset",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.RunnableFuture",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.loader.BuiltinClassLoader",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.org.objectweb.asm.ClassVisitor",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ImmutableCollections$AbstractImmutableList",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.reflect.Member",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.util.locale.ParseStatus",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.NoSuchMethodError",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.vm.vector.VectorSupport$Vector",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.jimage.ImageStrings",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.function.Supplier",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.CharacterData",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.MutableCallSite",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b00c800",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.ClassSpecializer",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.stream.StreamSupport",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.ch.FileChannelImpl$Closer",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Thread$Constants",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.LiveStackFrameInfo",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ArrayDeque$DeqIterator",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.invoke.util.VerifyAccess",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.util.ArraysSupport",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.Executors",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.fs.WindowsNativeDispatcher$VolumeInformation",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b001000",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$Holder",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Number",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.NoClassDefFoundError",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.security.cert.Certificate",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.loader.Resource",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.MethodHandleNatives",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.security.PrivilegedAction",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.function.IntConsumer",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.channels.ByteChannel",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.util.locale.provider.AvailableLanguageTags",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.AbstractSet",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.fs.WindowsChannelFactory$Flags",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.reflect.MethodAccessor",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.module.ModuleReader",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b003c00",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Comparator",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.ch.ChannelOutputStream",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Throwable",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.StringLatin1$CharsSpliterator",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.InfoFromMemberName",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.security.Permission",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaFormEditor",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.reflect.annotation.AnnotationParser",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ImmutableCollections$ListItr",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.module.ModuleLoaderMap",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ResourceBundle$ResourceBundleProviderHelper",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "com.example.leaks.tl.ScratchContextHolder",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.constant.ConstantDesc",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.ref.CleanerFactory",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.IllegalAccessException",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.regex.Matcher",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$DMH+0x000001da3b00d400",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.annotation.Annotation",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.file.FileSystems$DefaultFileSystemHolder",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Objects",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.security.AccessController",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.module.SystemModules",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.function.Consumer",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.reflect.Executable",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.reflect.MethodHandleAccessorFactory$LazyStaticHolder",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$DMH+0x000001da3b00d000",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.jimage.ImageLocation",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.InnerClassLambdaMetafactory",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.ConcurrentHashMap$Segment",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaMetafactory",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ServiceLoader$ModuleServicesLookupIterator",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ImmutableCollections$MapN$MapNIterator",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$DMH+0x000001da3b007800",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.ClassSpecializer$SpeciesData",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.stream.IntStream",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.net.util.IPAddressUtil$MASKS",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.security.PermissionCollection",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.loader.NativeLibraries$3",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.fs.NativeBuffers",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.InnerClassLambdaMetafactory$ForwardingMethodGenerator",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.locks.Condition",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Byte",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.util.resources.LocaleData$CommonResourceBundleProvider",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.access.JavaSecurityAccess",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.TypeDescriptor$OfMethod",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.DelegatingMethodHandle$Holder",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.channels.spi.AbstractInterruptibleChannel",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.IllegalMonitorStateException",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.reflect.MethodHandleAccessorFactory",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.util.locale.provider.CalendarDataUtility",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.org.objectweb.asm.AnnotationWriter",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.reflect.ConstantPool",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.MethodHandleImpl",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b00a800",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.RuntimeException",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.locks.AbstractQueuedSynchronizer$Node",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.module.SystemModuleFinders",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.cs.ArrayEncoder",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.fs.WindowsNativeDispatcher$CompletionStatus",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.security.UnresolvedPermission",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.reflect.Type",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.ClassValue",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.LinkedTransferQueue",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.jimage.BasicImageReader$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b008800",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Spliterator$OfInt",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.io.Flushable",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.net.www.ParseUtil",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.ByteBuffered",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.access.JavaNioAccess",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.org.objectweb.asm.Handler",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.event.Event",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.MethodHandle",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Collections",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b001800",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.access.JavaUtilResourceBundleAccess",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.AbstractMap",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.invoke.util.BytecodeDescriptor",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.channels.Channel",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.reflect.Parameter",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.PublicMethods$Key",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.AbstractCollection",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ServiceLoader$ProviderImpl",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.locks.LockSupport",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ServiceLoader$2",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.misc.Signal$Handler",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ServiceLoader",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.ClassSpecializer$Factory",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.channels.spi.AbstractSelectableChannel",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.io.InputStream",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.ConcurrentHashMap$ValueIterator",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Collections$UnmodifiableCollection$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.io.Writer",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ListResourceBundle",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$DMH+0x000001da3b009800",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Comparable",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.locks.Lock",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.vm.StackableScope",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.CallSite",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.loader.URLClassPath$Loader",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.ch.NativeDispatcher",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.util.StaticProperty",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.Buffer",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.invoke.empty.Empty",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.misc.CarrierThread",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.reflect.UnsafeFieldAccessorImpl",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.module.ModulePatcher$PatchedModuleReader",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ImmutableCollections$AbstractImmutableSet",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.util.resources.LocaleData$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.ClassLoader$ParallelLoaders",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.regex.Pattern$Ques",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.cs.SingleByte$Decoder",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.loader.ClassLoaders",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.org.objectweb.asm.ClassWriter",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.vm.vector.VectorSupport$VectorShuffle",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.reflect.AnnotatedElement",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$DMH+0x000001da3b009c00",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.AssertionStatusDirectives",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.stream.BaseStream",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.channels.Channels",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Thread$UncaughtExceptionHandler",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "com.example.leaks.LeakLab$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.access.JavaLangModuleAccess",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Map$Entry",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.ExecutorService",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.fs.WindowsNativeDispatcher$Account",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.util.locale.provider.LocaleProviderAdapter",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b00cc00",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.BoundMethodHandle$Species_LLL",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.regex.Pattern$SliceNode",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.loader.URLClassPath$FileLoader$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.regex.CharPredicates",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.reflect.Reflection",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.stream.Sink$OfInt",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.channels.GatheringByteChannel",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.util.locale.LocaleUtils",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.AbstractList",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.HashMap$HashIterator",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.StringConcatFactory",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.reflect.ConstructorAccessor",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ServiceLoader$LazyClassPathLookupIterator",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.DirectMethodHandle$Holder",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.ch.NativeThread",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Module$EnableNativeAccess",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.security.BasicPermission",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.net.URLClassLoader",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.Bits",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.regex.IntHashSet",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.util.Preconditions",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.reflect.DirectMethodHandleAccessor",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.module.ModuleLoaderMap$Modules",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Iterator",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.ResourceBundle$ResourceBundleProviderHelper$$Lambda+0x800000012",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.ref.CleanerFactory$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.foreign.abi.VMStorage",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.module.ModuleBootstrap",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Spliterator",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.ch.IOUtil",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.ref.Finalizer",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$MH+0x000001da3b011000",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.Formatter$FormatString",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.loader.NativeLibraries$1",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.util.SystemProps",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.Thread$ThreadIdentifiers",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.locks.AbstractOwnableSynchronizer",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.security.SecureClassLoader",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.Callable",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.loader.URLClassPath$3",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.nio.file.OpenOption",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.org.objectweb.asm.SymbolTable$Entry",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.stream.Sink",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.stream.IntPipeline$10",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.InterruptedException",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.security.action.GetBooleanAction",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.ConcurrentHashMap$CounterCell",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.regex.Pattern$CharPredicate",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.loader.AbstractClassLoaderValue$Memoizer",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.ModuleLayer$Controller",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.CopyOnWriteArrayList$COWIterator",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.lang.invoke.LambdaForm$DMH+0x000001da3b007000",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.stream.IntPipeline",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "sun.nio.ch.SelChImpl",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.concurrent.ConcurrentHashMap$Traverser",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.io.FileSystem",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "java.util.LinkedHashMap$Entry",
+   "objects": 0,
+   "shallow": 0
+  },
+  {
+   "class": "jdk.internal.misc.TerminatingThreadLocal",
+   "objects": 0,
+   "shallow": 0
+  }
+ ],
+ "dominators": [
+  {
+   "id": "0xfbe26db0",
+   "class": "jdk.internal.loader.ClassLoaders$AppClassLoader",
+   "shallow": 96,
+   "retained": 23828512,
+   "mirror": false
+  },
+  {
+   "id": "0xfce4a720",
+   "class": "java.lang.Thread",
+   "shallow": 104,
+   "retained": 7694824,
+   "mirror": false
+  },
+  {
+   "id": "0xfcc46d38",
+   "class": "com.example.leaks.worker.BatchWorker",
+   "shallow": 112,
+   "retained": 2097424,
+   "mirror": false
+  },
+  {
+   "id": "0xfbe51688",
+   "class": "java.lang.Thread",
+   "shallow": 104,
+   "retained": 1573368,
+   "mirror": false
+  },
+  {
+   "id": "0xfbe51798",
+   "class": "java.lang.Thread",
+   "shallow": 104,
+   "retained": 1573368,
+   "mirror": false
+  },
+  {
+   "id": "0xfbe51840",
+   "class": "java.lang.Thread",
+   "shallow": 104,
+   "retained": 1573368,
+   "mirror": false
+  },
+  {
+   "id": "0xfbe518e8",
+   "class": "java.lang.Thread",
+   "shallow": 104,
+   "retained": 1573368,
+   "mirror": false
+  },
+  {
+   "id": "0xfbe27278",
+   "class": "com.example.leaks.LeakLab",
+   "shallow": 24,
+   "retained": 149672,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe30af0",
+   "class": "sun.util.locale.provider.LocaleProviderAdapter",
+   "shallow": 24,
+   "retained": 63448,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe2c010",
+   "class": "sun.util.resources.Bundles",
+   "shallow": 24,
+   "retained": 62488,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe29330",
+   "class": "java.lang.CharacterData00",
+   "shallow": 40,
+   "retained": 53216,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe312c0",
+   "class": "sun.util.cldr.CLDRBaseLocaleDataMetaInfo",
+   "shallow": 16,
+   "retained": 37744,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe7e668",
+   "class": "java.util.concurrent.ConcurrentHashMap",
+   "shallow": 64,
+   "retained": 34992,
+   "mirror": false
+  },
+  {
+   "id": "0xfbe4c3d8",
+   "class": "java.lang.invoke.MethodType",
+   "shallow": 48,
+   "retained": 26920,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe4f8b0",
+   "class": "java.lang.System",
+   "shallow": 64,
+   "retained": 20440,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe3bdb8",
+   "class": "java.lang.Module",
+   "shallow": 48,
+   "retained": 20000,
+   "mirror": false
+  },
+  {
+   "id": "0xfbe78378",
+   "class": "java.io.PrintStream",
+   "shallow": 48,
+   "retained": 17712,
+   "mirror": false
+  },
+  {
+   "id": "0xfbe46eb8",
+   "class": "java.nio.charset.Charset",
+   "shallow": 24,
+   "retained": 14216,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe37a68",
+   "class": "java.lang.invoke.LambdaForm$Kind",
+   "shallow": 280,
+   "retained": 9184,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe5e998",
+   "class": "java.lang.module.ModuleDescriptor",
+   "shallow": 64,
+   "retained": 8480,
+   "mirror": false
+  },
+  {
+   "id": "0xfbe5e690",
+   "class": "java.lang.invoke.LambdaForm",
+   "shallow": 48,
+   "retained": 8120,
+   "mirror": false
+  },
+  {
+   "id": "0xfbe26578",
+   "class": "sun.util.resources.cldr.provider.CLDRLocaleDataMetaInfo",
+   "shallow": 8,
+   "retained": 7600,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe35b38",
+   "class": "java.lang.Long$LongCache",
+   "shallow": 8,
+   "retained": 7168,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe5ec98",
+   "class": "java.lang.module.Configuration",
+   "shallow": 40,
+   "retained": 6864,
+   "mirror": false
+  },
+  {
+   "id": "0xfbe25fd0",
+   "class": "jdk.internal.loader.ClassLoaders$PlatformClassLoader",
+   "shallow": 96,
+   "retained": 6624,
+   "mirror": false
+  },
+  {
+   "id": "0xfbe36b10",
+   "class": "java.lang.invoke.VarHandle$AccessMode",
+   "shallow": 144,
+   "retained": 5032,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe5d478",
+   "class": "java.lang.ModuleLayer",
+   "shallow": 40,
+   "retained": 4352,
+   "mirror": false
+  },
+  {
+   "id": "0xfbe406c8",
+   "class": "jdk.internal.module.SystemModules$default",
+   "shallow": 8,
+   "retained": 4256,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe5cd58",
+   "class": "java.lang.module.ModuleDescriptor",
+   "shallow": 64,
+   "retained": 4256,
+   "mirror": false
+  },
+  {
+   "id": "0xfbe3ae28",
+   "class": "java.lang.Module",
+   "shallow": 48,
+   "retained": 3904,
+   "mirror": false
+  },
+  {
+   "id": "0xfbe26f68",
+   "class": "java.lang.Module",
+   "shallow": 48,
+   "retained": 3840,
+   "mirror": false
+  },
+  {
+   "id": "0xfbe2c720",
+   "class": "sun.text.resources.cldr.FormatData",
+   "shallow": 8,
+   "retained": 3664,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe2fe08",
+   "class": "jdk.internal.loader.NativeLibraries$LibraryPaths",
+   "shallow": 8,
+   "retained": 3592,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe66d40",
+   "class": "jdk.internal.module.ServicesCatalog",
+   "shallow": 16,
+   "retained": 3456,
+   "mirror": false
+  },
+  {
+   "id": "0xfbe401b0",
+   "class": "jdk.internal.module.ArchivedModuleGraph",
+   "shallow": 8,
+   "retained": 3344,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe2e0d0",
+   "class": "sun.util.locale.provider.LocaleResources",
+   "shallow": 88,
+   "retained": 3336,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe42ed0",
+   "class": "java.lang.Integer$IntegerCache",
+   "shallow": 24,
+   "retained": 3216,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe4c0e8",
+   "class": "java.lang.invoke.LambdaForm",
+   "shallow": 80,
+   "retained": 3184,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe5f900",
+   "class": "char[1536]",
+   "shallow": 3088,
+   "retained": 3088,
+   "mirror": false
+  },
+  {
+   "id": "0xfb916a98",
+   "class": "jdk.internal.module.ModuleReferenceImpl",
+   "shallow": 56,
+   "retained": 3080,
+   "mirror": false
+  },
+  {
+   "id": "0xfbe51e38",
+   "class": "java.lang.OutOfMemoryError[4]",
+   "shallow": 32,
+   "retained": 2944,
+   "mirror": false
+  },
+  {
+   "id": "0xfbe3c520",
+   "class": "java.lang.Module",
+   "shallow": 48,
+   "retained": 2800,
+   "mirror": false
+  },
+  {
+   "id": "0xfbe31c48",
+   "class": "sun.util.locale.LanguageTag",
+   "shallow": 24,
+   "retained": 2792,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe2a560",
+   "class": "sun.text.resources.cldr.FormatData_en",
+   "shallow": 8,
+   "retained": 2744,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe49320",
+   "class": "jdk.internal.misc.VM",
+   "shallow": 96,
+   "retained": 2680,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe42050",
+   "class": "jdk.internal.module.ModuleBootstrap",
+   "shallow": 80,
+   "retained": 2640,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe324a8",
+   "class": "java.util.Locale",
+   "shallow": 160,
+   "retained": 2488,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe41f38",
+   "class": "java.lang.Character$CharacterCache",
+   "shallow": 8,
+   "retained": 2456,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe3f330",
+   "class": "java.lang.reflect.AccessFlag",
+   "shallow": 104,
+   "retained": 2408,
+   "mirror": true
+  },
+  {
+   "id": "0xfbe38318",
+   "class": "java.lang.invoke.InvokerBytecodeGenerator",
+   "shallow": 120,
+   "retained": 2360,
+   "mirror": true
+  }
+ ],
+ "suspects": [
+  {
+   "rank": 1,
+   "kind": "classloader",
+   "class": "jdk.internal.loader.ClassLoaders$AppClassLoader",
+   "accumulation_class": "java.lang.Object[]",
+   "percent": 58.0,
+   "keywords": [
+    "jdk.internal.loader.ClassLoaders$AppClassLoader",
+    "java.lang.Object[]"
+   ],
+   "mentions": [
+    "jdk.internal.loader.ClassLoaders$AppClassLoader",
+    "java.lang.String",
+    "java.util.HashMap$Node[]",
+    "java.lang.Object[]"
+   ]
+  },
+  {
+   "rank": 2,
+   "kind": "thread",
+   "class": "java.lang.Thread",
+   "accumulation_class": "java.lang.Object[]",
+   "percent": 18.73,
+   "keywords": [
+    "java.lang.Object[]",
+    "com.example.leaks.LeakLab.holdRows(Lcom/example/leaks/sql/InvoiceQuery;Ljava/util/List;)V",
+    "LeakLab.java:192",
+    "com.example.leaks.LeakLab.lambda$mixed$2(IILjava/util/concurrent/CountDownLatch;)V",
+    "LeakLab.java:155"
+   ],
+   "mentions": [
+    "java.lang.Thread",
+    "com.example.leaks.sql.InvoiceQuery",
+    "java.util.HashMap$Node[]",
+    "java.util.HashMap",
+    "java.lang.Object[]"
+   ]
+  },
+  {
+   "rank": 3,
+   "kind": "instances",
+   "class": "java.lang.Thread",
+   "accumulation_class": null,
+   "percent": 15.33,
+   "keywords": [
+    "java.lang.Thread"
+   ],
+   "mentions": [
+    "java.lang.Thread",
+    "java.security.AccessControlContext"
+   ]
+  }
+ ]
+}

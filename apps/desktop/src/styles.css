@@ -1,0 +1,446 @@
+@import "tailwindcss";
+@import "./theme/tokens.css";
+@import "./shell/shell.css";
+
+/* Legacy aliases for the pre-redesign components; removed as the new shell replaces them. */
+:root {
+  --bg: var(--canvas);
+  --panel-2: var(--raised);
+  --border: var(--line);
+  --text: var(--fg);
+  --muted: var(--fg-dim);
+  --accent: var(--you);
+  --accent-soft: var(--select);
+  --danger: var(--crash);
+  --danger-soft: color-mix(in srgb, var(--crash) 18%, var(--canvas));
+  --warn: var(--heat-1);
+  --warn-soft: color-mix(in srgb, var(--heat-1) 18%, var(--canvas));
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.45;
+  /* Code ligatures (=>, !=) read as typos in prose and class names. */
+  font-feature-settings: "calt" 0, "liga" 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* A highlighter stroke, used once: on the product name in the title bar. */
+.mark {
+  padding: 0 0.2em;
+  border-radius: 3px;
+  background: linear-gradient(transparent 10%, var(--green) 10%, var(--green) 90%, transparent 90%);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+}
+
+/* One button for the whole app: secondary by default, `btn-primary`, `btn-ghost`; `btn-lg` and `btn-icon` sizes. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--fg) 22%, transparent);
+  border-radius: var(--radius-pop);
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+  color: var(--fg);
+  font: 500 13px/1 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    color var(--motion-fast) ease,
+    box-shadow var(--motion-press) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
+}
+.btn svg {
+  flex: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled) {
+    background: var(--raised);
+    border-color: color-mix(in srgb, var(--fg) 40%, transparent);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--green) 85%, var(--fg));
+    border-color: var(--edge);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--raised);
+    border-color: transparent;
+  }
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn:focus-visible {
+  outline: 2px solid var(--you);
+  outline-offset: 2px;
+}
+/* The main action sits on the page with a hard shadow and sinks into it when pressed. */
+.btn-primary {
+  background: var(--green);
+  border: 1.5px solid var(--edge);
+  color: var(--fg);
+  font-weight: 700;
+  box-shadow: var(--pop);
+}
+.btn-primary:active:not(:disabled) {
+  transform: translate(1.5px, 2px);
+  box-shadow: 0 0 0 var(--drop);
+}
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--fg-dim);
+}
+.btn-lg {
+  height: 36px;
+  padding: 0 18px;
+  font-size: 14px;
+}
+.btn-icon {
+  width: 28px;
+  padding: 0;
+}
+
+/* Fields. The Tailwind reset strips the browser's own field look, so every field gets it back here. */
+@layer base {
+  /* The code editor draws its own fields (a hidden textarea, the find box); leave those alone. */
+  :is(input:where([type="text"], [type="url"], [type="password"], [type="search"], [type="number"], [type="email"], :not([type])), select, textarea):not(.monaco-editor *) {
+    height: 32px;
+    padding: 0 10px;
+    background: var(--field);
+    color: var(--fg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pop);
+    font: 13px var(--font-ui);
+    transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
+  }
+  input.mono,
+  textarea.mono {
+    font-family: var(--font-mono);
+  }
+  textarea:not(.monaco-editor *) {
+    height: auto;
+    padding: 8px 10px;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--fg-faint);
+    opacity: 0.8;
+  }
+  :is(input, select, textarea):hover:not(:disabled, :focus, .monaco-editor *) {
+    border-color: color-mix(in srgb, var(--fg) 28%, transparent);
+  }
+  :is(input, select, textarea):focus-visible:not(.monaco-editor *) {
+    outline: none;
+    border-color: var(--you);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--you) 28%, transparent);
+  }
+  select {
+    appearance: none;
+    padding-right: 28px;
+    cursor: pointer;
+  }
+  /* The open list is drawn by Windows; give it the field colours so the options stay readable. */
+  option {
+    background: var(--raised);
+    color: var(--fg);
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--you);
+  }
+}
+:root[data-theme="dark"] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3b2b9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+:root[data-theme="light"] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2344565e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+/* Set beside the image: the field rule's `background` shorthand would otherwise reset repeat and tile the
+   chevron across the whole select (seen on the office laptop). */
+:root[data-theme] select:not(.monaco-editor *) {
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg-dim);
+}
+
+/* A few mutually exclusive options shown at once; real radios underneath, so arrow keys work. */
+.seg {
+  display: inline-flex;
+  height: 32px;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pop);
+  background: var(--field);
+}
+.seg label {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: 4px;
+  color: var(--fg-dim);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
+}
+.seg label:has(input:checked) {
+  background: var(--raised);
+  color: var(--fg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+}
+.seg label:has(input:focus-visible) {
+  outline: 2px solid var(--you);
+  outline-offset: -2px;
+}
+.seg input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.frame-row {
+  display: flex;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+}
+.frame-row:hover {
+  background: var(--panel-2);
+}
+.frame-row.app {
+  font-weight: 600;
+}
+.frame-row[aria-current="true"] {
+  background: var(--accent-soft);
+}
+.frame-row.marked {
+  background: var(--danger-soft);
+}
+/* Code view left column: the call stack on top, the selected frame's values below. */
+.code-left {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.fv {
+  flex: 0 1 auto;
+  max-height: 50%;
+  overflow: auto;
+  padding: 8px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 12px;
+}
+.fv-title {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fv-note {
+  margin: 0;
+}
+.fv-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fv-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 26px;
+}
+.fv-type {
+  flex: none;
+  font-weight: 600;
+}
+.fv-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* What the local keeps alive, pinned right so it never wraps into the value. */
+.fv-kept {
+  margin-left: auto;
+  flex: none;
+  font-size: 12px;
+}
+.fv-nest {
+  margin: 0 0 6px 14px;
+  padding-left: 8px;
+  border-left: 1px solid var(--hairline);
+}
+.frame-hint {
+  /* --fg-dim, not --fg-faint: it sits on the tinted crash-line background and must still read. */
+  color: var(--fg-dim) !important;
+  font-style: italic;
+}
+/* Code view call stack: "Class.method:line" on one line, the package under it in small muted text. A name too
+   long for the column ends in an ellipsis; the row's tooltip has it in full, and the column can be widened. */
+.cs-name {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.cs-line {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+}
+/* The class keeps up to 60% of the line; a long (often generated lambda) method name takes the ellipsis. */
+.cs-class {
+  flex: 0 0 auto;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cs-method {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cs-where {
+  flex: none;
+}
+.cs-pkg {
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stack-row {
+  align-items: center;
+  white-space: nowrap;
+}
+.stack-mark {
+  flex: none;
+  width: 10px;
+  color: var(--crash);
+  font-size: 9px;
+}
+/* The frame name keeps at least half the row; file:line gives way first. */
+.stack-name {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stack-where {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--fg-faint);
+  font-weight: 400;
+}
+/* In a narrow side panel the frame name gets the whole row; file:line moves to the tooltip. */
+@container (max-width: 340px) {
+  .stack-where {
+    display: none;
+  }
+}
+/* The crash row's tint lowers contrast, so its secondary text steps up one shade. */
+.marked > .stack-where {
+  color: var(--fg-dim);
+}
+.stack-badge {
+  flex: none;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: var(--raised);
+  color: var(--fg-dim);
+  font: 500 10.5px/16px var(--font-ui);
+}
+
+.crash-line {
+  background: color-mix(in srgb, var(--crash) 18%, transparent);
+}
+/* The cursor's line highlight under the crash tint drops code text below AA contrast; the tint already marks the line. */
+.monaco-editor .view-overlays > div:has(> .crash-line) > .current-line {
+  display: none;
+}
+.gm-crash {
+  background: var(--crash);
+  border-radius: 50%;
+  margin-left: 4px;
+  width: 10px !important;
+  height: 10px !important;
+  margin-top: 4px;
+}
+.gm-frame {
+  background: var(--border);
+  border-radius: 50%;
+  margin-left: 6px;
+  width: 6px !important;
+  height: 6px !important;
+  margin-top: 6px;
+}
+
+/* Wide enough for name, type and value; long values wrap inside the drawer instead of scrolling it sideways. */
+.insp { width: clamp(26rem, 32vw, 40rem); max-width: 45%; flex: none; overflow-y: auto; overflow-x: hidden; padding: 8px 12px; font-size: 12px; border-left: 1px solid var(--border); background: var(--panel); }
+.insp-head { display: flex; align-items: center; gap: 2px; margin-bottom: 2px; }
+.insp-title { flex: 1; min-width: 0; margin: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.insp-meta { margin: 0 0 8px; }
+.insp th, .insp td { text-align: left; padding: 2px 8px 2px 0; font-weight: 400; }
+/* Frame rows clip their own text on a narrow side panel instead of drawing past it. */
+.frame-row {
+  overflow: hidden;
+}
+/* One visible focus ring for anything focusable that does not style its own (side-panel rows, view toggles). */
+:where(button, a, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--you);
+  outline-offset: -2px;
+}
+

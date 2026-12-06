@@ -1,0 +1,17 @@
+[package]
+name = "ai-core"
+description = "Heap-Analyzer AI: AI connections, keychain, cost and per-analysis AI state"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+heap-core.workspace = true
+privacy = { workspace = true, features = ["store"] }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+keyring.workspace = true
+reqwest.workspace = true
+regex.workspace = true

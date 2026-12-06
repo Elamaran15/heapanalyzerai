@@ -1,0 +1,453 @@
+/* Shell (UI-REDESIGN-PROPOSAL §5). Colours come from the tokens only. */
+.shell-title,
+.shell-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  background: var(--chrome);
+  color: var(--fg);
+  min-height: 32px;
+}
+.shell-title {
+  border-bottom: 1px solid var(--line);
+}
+.shell-status {
+  border-top: 1px solid var(--line);
+  color: var(--fg-dim);
+  font-size: 12px;
+  min-height: 26px;
+}
+.shell-title {
+  min-height: 44px;
+  gap: 8px;
+}
+.shell-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 8px;
+  font: 700 13px var(--font-display);
+  white-space: nowrap;
+  flex: none;
+}
+/* Only the file name gives way when the window is narrow. */
+.shell-title > .btn,
+.shell-title > .ml-auto {
+  flex: none;
+}
+/* Status items stay on one line; on a narrow window the row clips rather than doubling in height. */
+.shell-status {
+  white-space: nowrap;
+  overflow: hidden;
+}
+.shell-file {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  margin-left: 8px;
+  padding-left: 16px;
+  border-left: 1px solid var(--hairline);
+}
+.shell-file-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.shell-file-dir {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  /* Cut the start of a long folder, not its end. */
+  direction: rtl;
+  text-align: left;
+  color: var(--fg-faint);
+  font: 12px var(--font-mono);
+}
+.shell-status .btn {
+  height: 20px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.shell-activity {
+  width: 48px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding-top: 6px;
+  background: var(--chrome);
+  border-right: 1px solid var(--line);
+}
+.shell-activity-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pop);
+  color: var(--fg-faint);
+  cursor: pointer;
+  transition: color var(--motion-fast) ease, background-color var(--motion-fast) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .shell-activity-btn:hover {
+    color: var(--fg);
+    background: var(--raised);
+  }
+}
+.shell-activity-btn[aria-current="page"] {
+  color: var(--you);
+  background: var(--select);
+}
+.shell-activity-end {
+  margin-top: auto;
+  margin-bottom: 6px;
+}
+/* The selected view also gets a bar on the edge, so it does not rely on colour alone. */
+.shell-activity-btn[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--you);
+}
+.shell-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 16px;
+  border-radius: 8px;
+  background: var(--crash);
+  color: var(--chrome);
+  font-size: 11px;
+  font-weight: 700;
+}
+.shell-side {
+  container-type: inline-size;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  overflow: hidden;
+}
+.shell-side-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-dim);
+}
+.shell-side-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 6px 6px;
+}
+.shell-tabs {
+  display: flex;
+  background: var(--chrome);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+}
+.shell-tab {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px 0 12px;
+  min-height: 32px;
+  white-space: nowrap;
+  cursor: pointer;
+  border-right: 1px solid var(--line);
+  color: var(--fg-dim);
+}
+.shell-tab[data-active="true"] {
+  background: var(--canvas);
+  color: var(--fg);
+  box-shadow: inset 0 2px 0 var(--you);
+}
+.shell-tab-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-chip);
+}
+.shell-tab-close:hover {
+  background: var(--raised);
+}
+.shell-crumbs {
+  padding: 4px 12px;
+  font-size: 12px;
+  color: var(--fg-dim);
+  border-bottom: 1px solid var(--line);
+  background: var(--canvas);
+}
+.shell-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.shell-sep {
+  width: 4px;
+  background: var(--line);
+  outline-offset: -1px;
+}
+.shell-sep:hover,
+.shell-sep[data-separator="active"] {
+  background: var(--you);
+}
+.shell-sep:focus-visible {
+  outline: 2px solid var(--you);
+}
+.skip-link {
+  position: absolute;
+  left: -9999px;
+}
+.skip-link:focus {
+  left: 8px;
+  top: 8px;
+  z-index: 10;
+  padding: 6px 10px;
+  background: var(--raised);
+  color: var(--fg);
+  outline: 2px solid var(--you);
+}
+.shell-activity-btn:focus-visible,
+.shell-tab:focus-visible {
+  outline: 2px solid var(--you);
+  outline-offset: -2px;
+}
+
+.palette-overlay { position: fixed; inset: 0; background: rgb(0 0 0 / 0.4); z-index: 50; }
+.palette {
+  position: fixed; top: 12vh; left: 50%; transform: translateX(-50%); z-index: 51;
+  width: min(640px, 92vw); max-height: 70vh; display: flex; flex-direction: column;
+  background: var(--raised); color: var(--fg);
+  border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+}
+.palette [cmdk-input] { padding: 12px 14px; background: transparent; color: inherit; border: 0; border-bottom: 1px solid var(--line); outline: none; font: inherit; }
+.palette [cmdk-list] { overflow: auto; padding: 4px; }
+.palette [cmdk-group-heading] { padding: 6px 10px 2px; font-size: 12px; color: var(--fg-dim); }
+.palette [cmdk-item] { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+.palette [cmdk-item][data-selected="true"] { background: var(--select); }
+.palette [cmdk-empty] { padding: 12px; color: var(--fg-dim); }
+.palette kbd { font-size: 11px; color: var(--fg-dim); white-space: nowrap; }
+
+/* Welcome (no dump open). One obvious action, then two quieter cards. */
+/* Squared paper behind the welcome screen, faint enough to read as texture, not lines. */
+#editor-main:has(> .welcome) {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--fg) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--fg) 5%, transparent) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.welcome {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 72px 24px 48px;
+}
+.welcome-title {
+  margin: 0 0 10px;
+  font: 800 30px/1.2 var(--font-display);
+  letter-spacing: -0.015em;
+  text-align: center;
+  text-wrap: balance;
+}
+.welcome-lede {
+  max-width: 54ch;
+  margin: 0 auto 32px;
+  color: var(--fg-dim);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 36px 24px 32px;
+  border: 1.5px dashed var(--edge);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: var(--card-shadow);
+  transition: border-color var(--motion-fast) ease, background-color var(--motion-fast) ease;
+}
+.drop[data-dragging] {
+  border-style: solid;
+  background: color-mix(in srgb, var(--green) 55%, var(--panel));
+}
+/* The icon tile: a small pastel block with an ink edge, like a key on the page. */
+.drop-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 14px;
+  border: 1.5px solid var(--edge);
+  border-radius: 14px;
+  background: var(--green);
+  color: var(--fg);
+  box-shadow: var(--pop);
+}
+.drop-title {
+  margin: 0;
+  font: 700 16px var(--font-display);
+}
+.drop-hint {
+  margin: 4px 0 20px;
+  color: var(--fg-faint);
+  font-size: 12px;
+}
+.card {
+  margin-top: 16px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--card-shadow);
+}
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font: 700 14px var(--font-display);
+}
+.card-tag {
+  padding: 1px 8px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--violet);
+  color: var(--fg);
+  font: 600 11px var(--font-ui);
+}
+.card-text {
+  margin: 0 0 14px;
+  color: var(--fg-dim);
+  line-height: 1.5;
+}
+.copy-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  padding: 8px 6px 8px 12px;
+  border-radius: var(--radius-pop);
+  background: var(--field);
+}
+.copy-line + .copy-line {
+  margin-top: 8px;
+}
+.copy-label {
+  grid-column: 1 / -1;
+  color: var(--fg-faint);
+  font-size: 11px;
+}
+.copy-line code {
+  overflow-x: auto;
+  white-space: nowrap;
+  font: 12px var(--font-mono);
+}
+.src-list {
+  display: flex;
+  flex-direction: column;
+  margin: 4px 0 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pop);
+}
+.src-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 10px;
+}
+.src-row + .src-row {
+  border-top: 1px solid var(--hairline);
+}
+.src-kind {
+  flex: none;
+  color: var(--fg-dim);
+}
+.src-label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.src-count {
+  flex: none;
+  color: var(--fg-faint);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.git-form {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hairline);
+}
+.git-url,
+.git-actions {
+  grid-column: 1 / -1;
+}
+.git-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+fieldset.field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.dump-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 0;
+  font-size: 12px;
+}
+.dump-facts dt {
+  color: var(--fg-dim);
+}
+.dump-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+/* Narrow windows: the title-bar actions keep their icons (names stay as tooltip and accessible name) so the
+   dump's file name has room; status items shorten with an ellipsis instead of being cut at the edge. */
+@media (max-width: 999px) {
+  .shell-title .btn-label,
+  .shell-brand-name {
+    display: none;
+  }
+}
+.shell-status > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The Offline badge already says it; the long reassurance gives way first on a narrow window. */
+@media (max-width: 899px) {
+  .shell-status > .ml-auto {
+    display: none;
+  }
+}

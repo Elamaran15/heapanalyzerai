@@ -1,0 +1,39 @@
+{
+  "prices": {
+    "claude-opus-5-5": { "input": 4.0, "output": 20.0 },
+    "claude-sonnet-5-5": { "input": 2.0, "output": 10.0 },
+    "claude-haiku-5-5": { "input": 0.10, "output": 0.50 }
+  },
+  "anthropic": {
+    "id": "anthropic",
+    "label": "Anthropic API",
+    "kind": "anthropic",
+    "base_url": "https://api.anthropic.com",
+    "models": { "assessment": "claude-opus-5-5", "chat": "claude-opus-5-5", "summary": "claude-haiku-5-5" },
+    "price": { "input": 4.0, "output": 20.0 },
+    "tier": "full"
+  },
+  "open_ai": {
+    "id": "openai",
+    "label": "OpenAI-compatible",
+    "kind": "open_ai",
+    "base_url": "https://api.openai.com/v1",
+    "models": { "assessment": "", "chat": "", "summary": "" }
+  },
+  "claude_code": {
+    "id": "claude-code",
+    "label": "Claude Code",
+    "kind": "claude_code",
+    "base_url": "",
+    "models": { "assessment": "", "chat": "", "summary": "" },
+    "tier": "full"
+  },
+  "codex": {
+    "id": "codex",
+    "label": "Codex CLI",
+    "kind": "codex",
+    "base_url": "",
+    "models": { "assessment": "", "chat": "", "summary": "" },
+    "tier": "full"
+  }
+}

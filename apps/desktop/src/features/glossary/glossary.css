@@ -1,0 +1,9 @@
+.glossary { padding: 24px 28px; max-width: 62rem; }
+.glossary h1 { font: 600 26px/1.25 var(--font-display); margin: 0 0 10px; }
+.glossary .lede { color: var(--fg-dim); margin: 0 0 24px; }
+.glossary dl { margin: 0; }
+.glossary dl > div { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.glossary dt { font-weight: 600; margin-bottom: 4px; }
+.glossary dd { margin: 2px 0; max-width: 70ch; }
+.glossary .label { color: var(--fg-dim); font-size: 12px; font-weight: 600; margin-right: 6px; }
+.glossary:focus-visible { outline: 2px solid var(--you); outline-offset: -2px; }

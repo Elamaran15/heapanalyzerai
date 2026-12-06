@@ -1,0 +1,15 @@
+[package]
+name = "code-index"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+tree-sitter.workspace = true
+tree-sitter-java.workspace = true
+rayon.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
