@@ -1,0 +1,4 @@
+# monaco-editor pins dompurify 3.4.17 (GHSA-hrxw-jjj6-2g2j and a second SAFE_FOR_TEMPLATES bypass);
+# drop this once monaco ships a fixed version.
+overrides:
+  dompurify: '^3.5.0'

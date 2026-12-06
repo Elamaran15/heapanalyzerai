@@ -27,3 +27,13 @@ Only the latest release gets security fixes.
 - The release and CI workflows in `.github/`
 
 A hostile dump that makes the app crash or use too much memory on your own machine is still worth reporting.
+
+## How the project stays audited
+
+- `main` only changes through pull requests that pass CI. No one, maintainers included, can push to it directly.
+- Every pull request runs `cargo deny` (Rust advisories, licences, sources), `pnpm audit` (npm advisories),
+  zizmor (workflow security) and CodeQL.
+- The same dependency and workflow audits run daily on `main` (`.github/workflows/audit.yml`), so a newly published
+  advisory is caught without a push.
+- Dependabot opens weekly update pull requests and security fixes. Secret scanning with push protection is on.
+- A full code security review runs before each release, and its fixes land as normal pull requests.

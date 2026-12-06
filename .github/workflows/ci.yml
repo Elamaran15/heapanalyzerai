@@ -49,6 +49,7 @@ jobs:
       - run: pnpm build
       - run: pnpm test
       - run: pnpm licenses:check
+      - run: pnpm audit --prod --audit-level high
 
   hygiene:
     runs-on: ubuntu-latest
