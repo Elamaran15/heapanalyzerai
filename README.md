@@ -62,6 +62,13 @@ code-signed yet, so Windows SmartScreen may ask you to confirm the first run; ch
 Get-FileHash .\heapai.exe -Algorithm SHA256
 ```
 
+Releases after v0.1.0 also carry a build attestation, which proves the file was built by this repository's release
+workflow from the tagged commit. With the [GitHub CLI](https://cli.github.com/):
+
+```powershell
+gh attestation verify .\heapai.exe -R Elamaran15/heapanalyzerai
+```
+
 ### CLI only (Windows, Linux)
 
 Download `heapai.exe` from a release, or build it with Rust (CI tests it on Linux and Windows; macOS should work but is

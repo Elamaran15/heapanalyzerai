@@ -23,6 +23,8 @@ jobs:
     runs-on: windows-latest
     permissions:
       contents: write # create the release and upload its assets
+      id-token: write # sign the build attestations (Sigstore, keyless)
+      attestations: write # store them on GitHub
     defaults:
       run: { shell: bash }
     env:
@@ -54,6 +56,11 @@ jobs:
           cp target/release/bundle/nsis/*-setup.exe dist/
           cp target/release/heapai.exe dist/
           cd dist && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      # Signed record that each file was built by this workflow from the tag's commit; verify with
+      # `gh attestation verify <file> -R Elamaran15/heapanalyzerai`. Not Authenticode: SmartScreen ignores it.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*.exe
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
