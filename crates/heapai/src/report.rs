@@ -167,7 +167,17 @@ fn render(dump: &HeapDump, r: &mut Report, json: bool) -> anyhow::Result<(String
                 rt(&c.thread, 200),
                 clean(&c.reason, ANY)
             )?;
-            for (i, f) in c.frames.iter().enumerate().take(12) {
+            // The first 12 frames, plus the marked application frame when it sits deeper.
+            let shown = (0..c.frames.len().min(12)).chain(
+                (c.frame_index >= 12)
+                    .then_some(c.frame_index)
+                    .filter(|&i| i < c.frames.len()),
+            );
+            for i in shown {
+                let f = &c.frames[i];
+                if i >= 12 {
+                    writeln!(o, "    … {} more frames …", i - 12)?;
+                }
                 let mark = if i == c.frame_index { "▶" } else { " " };
                 let loc = match (&f.source_file, f.line) {
                     (Some(sf), Some(l)) => format!("{}:{l}", clean(sf, ANY)),
@@ -294,6 +304,25 @@ mod tests {
         let f = &v["findings"][0];
         assert!(f["title"].as_str().unwrap().contains("entries"), "{json}");
         assert!(f["retained_bytes"].as_u64().unwrap() > 10_000_000);
+    }
+
+    #[test]
+    fn crash_site_prints_a_deep_application_frame() {
+        let mut b = heap_core::retention::testdump::DumpBuilder::new(8);
+        b.class("java/lang/Object", 0, 0, &[], &[]);
+        let thread_c = b.class("java/lang/Thread", 0, 0, &[("name", 2)], &[]);
+        let oom = b.class("java/lang/OutOfMemoryError", 0, 0, &[], &[]);
+        let hib = b.class("org/hibernate/Loader", 0, 0, &[], &[]);
+        let app = b.class("com/a/Export", 0, 0, &[], &[]);
+        let t = b.instance(thread_c, &[0]);
+        let mut frames = vec![(oom, "<init>")];
+        frames.extend(std::iter::repeat_n((hib, "load"), 21));
+        frames.push((app, "run"));
+        b.thread(t, 1, &frames, &[]);
+        let d = b.open();
+        let (text, _) = render(&d, &mut d.report(5), false).unwrap();
+        assert!(text.contains("… 10 more frames …"), "{text}");
+        assert!(text.contains("▶ com.a.Export.run"), "{text}");
     }
 
     #[test]

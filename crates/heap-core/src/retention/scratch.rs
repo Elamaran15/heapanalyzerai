@@ -101,6 +101,20 @@ impl<T: Elem> MmapVec<T> {
     pub fn truncate(&mut self, len: usize) {
         self.len = self.len.min(len);
     }
+
+    /// Drops the pages of elements `r` from the working set; the values stay (see `pages`).
+    pub fn release(&self, r: std::ops::Range<usize>) {
+        let b = std::mem::size_of::<T>();
+        if let Some(m) = &self.map {
+            let (start, end) = (
+                r.start.saturating_mul(b),
+                r.end.saturating_mul(b).min(m.len()),
+            );
+            if start < end {
+                crate::pages::release(&m[start..end]);
+            }
+        }
+    }
 }
 
 impl<T: Elem> std::ops::Deref for MmapVec<T> {

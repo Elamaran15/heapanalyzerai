@@ -15,6 +15,7 @@ pub mod error;
 pub mod format;
 pub mod index;
 pub mod inspect;
+mod pages;
 pub mod retention;
 pub mod search;
 pub mod size;
@@ -777,7 +778,7 @@ impl HeapDump {
                     thread_serial: t.serial,
                     certainty: Certainty::Certain,
                     reason: "an OutOfMemoryError was being constructed on this thread when the dump was written".into(),
-                    frame_index: first_app_frame(&t.frames, i + 1),
+                    frame_index: self.first_app_frame(&t.frames, i + 1),
                     frames: t.frames.clone(),
                 });
             }
@@ -796,24 +797,23 @@ impl HeapDump {
                         "this thread was allocating memory in {}.{} when the dump was written",
                         t.frames[i].class_name, t.frames[i].method
                     ),
-                    frame_index: first_app_frame(&t.frames, i),
+                    frame_index: self.first_app_frame(&t.frames, i),
                     frames: t.frames.clone(),
                 });
             }
         }
         None
     }
-}
 
-/// First frame at or below `from` that isn't JDK code — the caller the user can change.
-fn first_app_frame(frames: &[Frame], from: usize) -> usize {
-    frames
-        .iter()
-        .enumerate()
-        .skip(from)
-        .find(|(_, f)| !is_jdk_class(&f.class_name))
-        .map(|(i, _)| i)
-        .unwrap_or(from.min(frames.len().saturating_sub(1)))
+    /// First application frame at or below `from` (not JDK, framework or driver code), the caller the user can
+    /// change; else the first non-JDK frame.
+    fn first_app_frame(&self, frames: &[Frame], from: usize) -> usize {
+        let origins = self.origins(frames);
+        let find = |ok: &dyn Fn(usize) -> bool| (from..frames.len()).find(|&i| ok(i));
+        find(&|i| origins[i] == threads::Origin::App)
+            .or_else(|| find(&|i| !is_jdk_class(&frames[i].class_name)))
+            .unwrap_or(from.min(frames.len().saturating_sub(1)))
+    }
 }
 
 /// Bytes one field of this type occupies in the object under size model `m`.
