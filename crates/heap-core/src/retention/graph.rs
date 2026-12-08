@@ -257,6 +257,27 @@ impl Graph {
         }
     }
 
+    /// Slot 0 of an instance or object array, its class mirror, read from the index alone; equals `succ(d, v, 0)`.
+    pub fn class_edge(&self, d: &HeapDump, v: u32) -> Option<u32> {
+        match self.node(d, v) {
+            Node::Obj(e)
+                if e.class < PRIM_BASE
+                    && !matches!(d.index.kind(e), ObjKind::PrimitiveArray(_)) =>
+            {
+                Some(1 + self.objects + e.class)
+            }
+            _ => None,
+        }
+    }
+
+    /// Index entry of an object node, for its place in the dump.
+    pub(crate) fn entry<'a>(&self, d: &'a HeapDump, v: u32) -> Option<&'a crate::index::ObjEntry> {
+        match self.node(d, v) {
+            Node::Obj(e) => Some(e),
+            _ => None,
+        }
+    }
+
     /// k-th successor; None for a null or dangling slot. O(1) plus one id lookup.
     pub fn succ(&self, d: &HeapDump, v: u32, k: u32) -> Option<u32> {
         let mirror = |c: u32| Some(1 + self.objects + c);

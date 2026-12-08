@@ -149,12 +149,13 @@ fn cancelled() -> String {
     })
 }
 
-/// The retention build reports four phases, each counting from zero; one 0-1000 scale keeps the bar moving forward.
+/// The retention build reports five phases, each counting from zero; one 0-1000 scale keeps the bar moving forward.
 fn retention_permille(phase: heap_core::retention::Phase, done: u64, total: u64) -> u64 {
     use heap_core::retention::Phase::*;
     let (from, span) = match phase {
-        Dfs => (0, 250),
-        Predecessors => (250, 250),
+        Edges => (0, 200),
+        Dfs => (200, 150),
+        Predecessors => (350, 150),
         Dominators => (500, 350),
         Sizes => (850, 150),
     };
@@ -168,13 +169,16 @@ fn prepare(dump: &HeapDump, send: &dyn Fn(Progress), cancel: &AtomicBool) -> Cmd
         return Err(cancelled());
     }
     send(Progress::named("retention", 0, 1));
-    let _ = dump.build_retention(&|ph, d, t| {
-        send(Progress::named(
-            "retention",
-            retention_permille(ph, d, t),
-            1000,
-        ))
-    });
+    let _ = dump.build_retention_cancellable(
+        &|ph, d, t| {
+            send(Progress::named(
+                "retention",
+                retention_permille(ph, d, t),
+                1000,
+            ))
+        },
+        cancel,
+    );
     if cancel.load(Ordering::Relaxed) {
         return Err(cancelled());
     }
@@ -1977,7 +1981,7 @@ mod tests {
     #[test]
     fn retention_phases_share_one_scale() {
         use heap_core::retention::Phase::*;
-        let order = [Dfs, Predecessors, Dominators, Sizes];
+        let order = [Edges, Dfs, Predecessors, Dominators, Sizes];
         let mut last = 0;
         for ph in order {
             for (d, t) in [(0, 10), (5, 10), (10, 10)] {

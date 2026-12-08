@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { Braces, ChevronDown, ChevronRight } from "lucide-react";
 import type { FrameView } from "../../ipc/types";
 import { visibleText } from "../../ipc/escape";
 import { shortType } from "../values/describe";
@@ -16,17 +16,19 @@ export function FrameValues({ dump, frame, serial, index }: { dump: string; fram
   const names = useFrameDetail(dump, serial ?? 0, index ?? 0, !!frame && serial != null && index != null).data?.names;
   const { described } = useValueSummaries(dump, [...new Set(locals.map((l) => l.object_id))]);
   return (
-    <section aria-label="Values in this frame" className="fv">
-      <h2 className="fv-title">
-        Values in this frame
-        {frame && <span className="muted"> · {visibleText(shortType(frame.class_name)).text}.{visibleText(frame.method).text}</span>}
+    <section aria-label="Values in this frame" className="pane pane-values">
+      <h2 className="pane-head">
+        <Braces size={14} className="pane-icon" aria-hidden="true" />
+        <span className="pane-title">Values in this frame</span>
+        {frame && <span className="pane-sub mono">{visibleText(shortType(frame.class_name)).text}.{visibleText(frame.method).text}</span>}
+        {frame && locals.length > 0 && <span className="pane-count">{locals.length}</span>}
       </h2>
       {!frame ? (
-        <p className="muted fv-note">Pick a frame in the call stack.</p>
+        <p className="muted fv-note pane-body">Pick a frame in the call stack.</p>
       ) : locals.length === 0 ? (
-        <p className="muted fv-note">This frame holds no objects.</p>
+        <p className="muted fv-note pane-body">This frame holds no objects.</p>
       ) : (
-        <ul className="fv-list">
+        <ul className="fv-list pane-body">
           {locals.map((l, i) => {
             const name = names?.[i] ?? null;
             const type = visibleText(shortType(l.class_name)).text;
