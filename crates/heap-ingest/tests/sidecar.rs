@@ -131,3 +131,23 @@ fn remove_clears_both() {
     assert!(!next.exists() && !ws.join("heapai").exists());
     sidecar::remove(&dump, &ws).unwrap();
 }
+
+#[test]
+fn fallback_key_names_the_dump_not_its_path() {
+    let (_root, dump, _ws) = setup("key");
+    let k = sidecar::fallback_key(&stamp(&dump));
+    assert!(
+        k.len() == 64 && k.bytes().all(|b| b.is_ascii_hexdigit()),
+        "{k}"
+    );
+    let copy = dump.with_file_name("copy.hprof");
+    fs::copy(&dump, &copy).unwrap();
+    assert_eq!(sidecar::fallback_key(&stamp(&copy)), k);
+    fs::File::options()
+        .append(true)
+        .open(&dump)
+        .unwrap()
+        .write_all(b"x")
+        .unwrap();
+    assert_ne!(sidecar::fallback_key(&stamp(&dump)), k);
+}

@@ -163,6 +163,37 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Cmd<T> + Send + 'static
         .map_err(|e| e.to_string())?
 }
 
+/// Where the cache goes when the dump's folder can't be written: `<root>/workspaces/<stamp key>/heapai`.
+fn cache_dir(path: &Path, stamp: &heap_ingest::sidecar::Stamp, ws_root: &Path) -> PathBuf {
+    let ws = ws_root
+        .join("workspaces")
+        .join(heap_ingest::sidecar::fallback_key(stamp));
+    heap_ingest::sidecar::dir_for(path, &ws)
+}
+
+/// Build and save what the screens show, keyed to the file the user opened (the archive for .gz/.zip).
+fn write_cache(
+    dump: &HeapDump,
+    card: &DumpCard,
+    path: &Path,
+    ws_root: &Path,
+    mask_all: bool,
+) -> std::io::Result<()> {
+    let mut stamp = heap_ingest::sidecar::stamp_of(path, cache::settings(dump, mask_all))?;
+    stamp.full_sha = card.sha256.clone();
+    let summary = serde_json::to_value(cache::build(dump, card))?;
+    heap_ingest::sidecar::write(&cache_dir(path, &stamp, ws_root), &stamp, &summary)
+}
+
+/// Best effort, off the open's path: a cache that can't be written only costs the next open its speed.
+fn save_cache(dump: Arc<HeapDump>, card: DumpCard, path: PathBuf, mask_all: bool) {
+    std::thread::spawn(move || {
+        if let Err(e) = write_cache(&dump, &card, &path, &workspace::root(), mask_all) {
+            eprintln!("analysis cache not saved: {e}");
+        }
+    });
+}
+
 #[tauri::command]
 async fn open_dump(
     path: String,
@@ -208,7 +239,9 @@ async fn open_dump(
         )
         .text
     });
-    dump.set_mask_all(load_settings(&workspace::root()).mask_all);
+    let mask_all = load_settings(&workspace::root()).mask_all;
+    dump.set_mask_all(mask_all);
+    let dump_for_cache = dump.clone();
     // Re-check and write under the job lock so a stale job can never overwrite a newer one.
     {
         let job = state.job.lock().unwrap();
@@ -223,6 +256,7 @@ async fn open_dump(
         *state.card.lock().unwrap() = Some(card.clone());
         *state.dump_path.lock().unwrap() = Some(path.clone());
         apply_app_packages(&state);
+        save_cache(dump_for_cache.clone(), card.clone(), path.clone(), mask_all);
         // An archive's workspace is keyed by the extracted dump, not the archive file, so hashing
         // the path again would pick a different (empty) workspace for delete, reveal and export.
         *state.ws.lock().unwrap() = ingest_ws;
@@ -1400,6 +1434,44 @@ mod tests {
         let dump2 = heap_core::HeapDump::open(&path).unwrap();
         assert!(prepare(&dump2, &|_| {}, &AtomicBool::new(true)).is_err());
         let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn full_open_writes_cache_and_mask_change_misses() {
+        use heap_core::retention::testdump::DumpBuilder;
+        use heap_ingest::sidecar;
+        let mut b = DumpBuilder::new(8);
+        b.class("java/lang/Object", 0, 0, &[], &[]);
+        let a = b.prim_array(8, 64);
+        b.root(0x01, a);
+        let root = std::env::temp_dir().join(format!("write-cache-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let p = root.join("app.hprof");
+        std::fs::write(&p, b.bytes()).unwrap();
+        let d = heap_core::HeapDump::open(&p).unwrap();
+        let card = heap_ingest::precheck::DumpCard {
+            file_name: "app.hprof".into(),
+            file_size: 1,
+            compressed_size: None,
+            format: "hprof".into(),
+            id_size: 8,
+            captured_at_ms: 0,
+            sha256: None,
+            pid: None,
+            jvm_version: None,
+            main_class: None,
+            ram: heap_ingest::precheck::RamVerdict::Fits { need: 1 },
+            warnings: vec![],
+        };
+        write_cache(&d, &card, &p, &root.join("ws"), false).unwrap();
+        let dir = root.join("app.hprof.heapai");
+        assert!(dir.join("stamp.json").exists());
+        let plain = sidecar::stamp_of(&p, cache::settings(&d, false)).unwrap();
+        let masked = sidecar::stamp_of(&p, cache::settings(&d, true)).unwrap();
+        assert!(sidecar::read(&dir, &plain).is_some());
+        assert!(sidecar::read(&dir, &masked).is_none());
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     fn source_set(files: &[&str]) -> SourceSet {

@@ -72,6 +72,16 @@ fn next_to(dump: &Path) -> PathBuf {
     dump.with_file_name(name)
 }
 
+/// The fallback folder's name: cheap to compute before an open (unlike the full-file workspace key) and the
+/// same for any copy of the same bytes.
+pub fn fallback_key(stamp: &Stamp) -> String {
+    let id = format!("{}:{}:{}", stamp.size, stamp.head_sha, stamp.tail_sha);
+    Sha256::digest(id.as_bytes())
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
 /// The cache folder: next to the dump when that folder can be written, else `<workspace>/heapai`.
 pub fn dir_for(dump: &Path, workspace_dir: &Path) -> PathBuf {
     let dir = next_to(dump);
