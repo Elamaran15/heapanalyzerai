@@ -165,6 +165,11 @@ export default function App() {
 
   // Open a dump passed on the command line ("Open with…"), and accept drag-and-drop.
   useEffect(() => {
+    // Saved sources load in the background at startup; an instant reopen can finish first, so show them when they land.
+    const restored = api.onSourcesRestored(async () => {
+      const rows = await api.listSources();
+      if (rows.length) setSources((s) => s ?? { root: rows[0].label, java_files: rows.reduce((n, r) => n + r.files, 0) });
+    });
     api.startupRequest().then(async (req) => {
       if (req.sources) await connectSourcesAt(req.sources);
       if (req.dump) await openDumpAt(req.dump);
@@ -175,6 +180,7 @@ export default function App() {
     });
     return () => {
       unlisten.then((f) => f());
+      restored.then((f) => f());
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -423,7 +429,12 @@ export default function App() {
       )}
       <StatusBar items={status} background={background} />
       <CommandPalette dump={dump} onHit={openHit} />
-      <SecureDeleteDialog onDeleted={() => setReport(null)} />
+      <SecureDeleteDialog
+        onDeleted={() => {
+          setReport(null);
+          setBackground(null); // a background load stops with the delete; its last progress must not linger
+        }}
+      />
       <McpApproval />
     </div>
   );

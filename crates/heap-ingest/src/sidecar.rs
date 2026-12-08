@@ -86,8 +86,13 @@ pub fn fallback_key(stamp: &Stamp) -> String {
 pub fn dir_for(dump: &Path, workspace_dir: &Path) -> PathBuf {
     let dir = next_to(dump);
     let probe = dir.join(".probe");
+    let existed = dir.is_dir();
     let ok = std::fs::create_dir_all(&dir).is_ok() && std::fs::write(&probe, b"").is_ok();
     let _ = std::fs::remove_file(&probe);
+    if !existed {
+        // write() makes it again; a miss that is never saved leaves nothing behind.
+        let _ = std::fs::remove_dir(&dir);
+    }
     if ok {
         dir
     } else {

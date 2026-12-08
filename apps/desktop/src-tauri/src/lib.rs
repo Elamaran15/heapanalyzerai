@@ -57,6 +57,8 @@ struct AppState {
     live: Mutex<Option<tokio::sync::watch::Receiver<Option<Arc<HeapDump>>>>>,
     /// Held while the cache is written or removed, so a late write can never land after "Delete analysis".
     cache_lock: Mutex<()>,
+    /// True while saved sources load at startup; a reopen waits for them, since they are part of the cache key.
+    restoring: (Mutex<bool>, std::sync::Condvar),
 }
 
 impl AppState {
@@ -67,6 +69,24 @@ impl AppState {
             old.store(true, Ordering::Relaxed);
         }
         flag
+    }
+
+    fn begin_restore(&self) {
+        *self.restoring.0.lock().unwrap() = true;
+    }
+
+    fn end_restore(&self) {
+        *self.restoring.0.lock().unwrap() = false;
+        self.restoring.1.notify_all();
+    }
+
+    /// Blocks until the startup sources restore is done; gives up after a minute rather than never opening.
+    fn wait_restored(&self) {
+        let busy = self.restoring.0.lock().unwrap();
+        let _ =
+            self.restoring
+                .1
+                .wait_timeout_while(busy, std::time::Duration::from_secs(60), |b| *b);
     }
 
     fn is_current(&self, job: &Arc<AtomicBool>) -> bool {
@@ -129,6 +149,18 @@ fn cancelled() -> String {
     })
 }
 
+/// The retention build reports four phases, each counting from zero; one 0-1000 scale keeps the bar moving forward.
+fn retention_permille(phase: heap_core::retention::Phase, done: u64, total: u64) -> u64 {
+    use heap_core::retention::Phase::*;
+    let (from, span) = match phase {
+        Dfs => (0, 250),
+        Predecessors => (250, 250),
+        Dominators => (500, 350),
+        Sizes => (850, 150),
+    };
+    from + (span * done.min(total)).checked_div(total).unwrap_or(0)
+}
+
 /// Everything the story needs, before it shows: what each object keeps alive, then the leak detectors. A failed
 /// size build is not fatal: the views compute what they need later, as before.
 fn prepare(dump: &HeapDump, send: &dyn Fn(Progress), cancel: &AtomicBool) -> Cmd<()> {
@@ -136,7 +168,13 @@ fn prepare(dump: &HeapDump, send: &dyn Fn(Progress), cancel: &AtomicBool) -> Cmd
         return Err(cancelled());
     }
     send(Progress::named("retention", 0, 1));
-    let _ = dump.build_retention(&|_, d, t| send(Progress::named("retention", d, t)));
+    let _ = dump.build_retention(&|ph, d, t| {
+        send(Progress::named(
+            "retention",
+            retention_permille(ph, d, t),
+            1000,
+        ))
+    });
     if cancel.load(Ordering::Relaxed) {
         return Err(cancelled());
     }
@@ -263,6 +301,7 @@ fn open_cached(
     job: &Arc<AtomicBool>,
     root: &Path,
 ) -> Option<(serde_json::Value, LiveSender)> {
+    state.wait_restored();
     let stamp = heap_ingest::sidecar::stamp_of(path, cache_settings(state, root)).ok()?;
     let raw = heap_ingest::sidecar::read(&cache_dir(path, &stamp, root), &stamp)?;
     let summary: cache::Summary = serde_json::from_value(raw).ok()?;
@@ -309,6 +348,16 @@ fn install_live(
     let _ = tx.send(Some(dump));
 }
 
+/// The bar only moves forward: stages that report several phases restart their own counts.
+#[derive(Default)]
+struct Rising(std::sync::atomic::AtomicU64);
+
+impl Rising {
+    fn next(&self, pct: u64) -> u64 {
+        self.0.fetch_max(pct, Ordering::Relaxed).max(pct)
+    }
+}
+
 /// One percentage across the background open's stages, weighted by how long each takes on a large dump.
 fn background_pct(stage: &str, done: u64, total: u64) -> u64 {
     let (from, span) = match stage {
@@ -332,9 +381,10 @@ fn open_in_background(
     std::thread::spawn(move || {
         let state = app.state::<AppState>();
         // A replaced job keeps running until its next cancel check; its progress must not reach the new session.
+        let rising = Rising::default();
         let send = |p: Progress| {
             if state.is_current(&cancel) {
-                let pct = background_pct(p.stage, p.done, p.total);
+                let pct = rising.next(background_pct(p.stage, p.done, p.total));
                 let _ = ch.send(Progress::named("background", pct, 100));
             }
         };
@@ -1647,7 +1697,17 @@ pub fn run() {
             });
             // Saved sources load in the background; a folder chosen meanwhile wins.
             let handle = app.handle().clone();
+            app.state::<AppState>().begin_restore();
             std::thread::spawn(move || {
+                // Ends the restore however this thread ends, so a reopen never waits on a panicked thread.
+                struct Done(tauri::AppHandle);
+                impl Drop for Done {
+                    fn drop(&mut self) {
+                        self.0.state::<AppState>().end_restore();
+                        let _ = tauri::Emitter::emit(&self.0, "sources-restored", ());
+                    }
+                }
+                let _done = Done(handle.clone());
                 let items: Items = ingest_sources::load(&workspace::root())
                     .into_iter()
                     .filter(|s| s.dir.is_dir())
@@ -1887,6 +1947,59 @@ mod tests {
         assert!(!job.load(Ordering::Relaxed));
         cancel_flag(&st.job);
         assert!(job.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn a_reopen_at_startup_waits_for_saved_sources_before_keying_the_cache() {
+        let (root, p) = cached_dump("startup");
+        // Written while sources were connected (the full open finished after the startup restore).
+        let with = AppState::default();
+        *with.sources.lock().unwrap() =
+            Some(Arc::new(source_set(&["src/main/java/com/acme/A.java"])));
+        let d = heap_core::HeapDump::open(&p).unwrap();
+        write_cache(&d, &test_card(), &p, &root, cache_settings(&with, &root)).unwrap();
+        // Reopened at startup: the restore is still running when the open starts.
+        let st = Arc::new(AppState::default());
+        st.begin_restore();
+        let job = st.begin_job();
+        let bg = st.clone();
+        let t = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            *bg.sources.lock().unwrap() =
+                Some(Arc::new(source_set(&["src/main/java/com/acme/A.java"])));
+            bg.end_restore();
+        });
+        assert!(open_cached(&p, &st, &job, &root).is_some());
+        t.join().unwrap();
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn retention_phases_share_one_scale() {
+        use heap_core::retention::Phase::*;
+        let order = [Dfs, Predecessors, Dominators, Sizes];
+        let mut last = 0;
+        for ph in order {
+            for (d, t) in [(0, 10), (5, 10), (10, 10)] {
+                let p = retention_permille(ph, d, t);
+                assert!(p >= last, "{ph:?} {d}/{t} went back to {p} from {last}");
+                last = p;
+            }
+        }
+        assert_eq!(last, 1000);
+    }
+
+    #[test]
+    fn background_progress_never_goes_back() {
+        let r = Rising::default();
+        assert_eq!(r.next(40), 40);
+        assert_eq!(r.next(97), 97);
+        assert_eq!(
+            r.next(53),
+            97,
+            "a phase that restarts its count does not move the bar back"
+        );
+        assert_eq!(r.next(99), 99);
     }
 
     #[test]

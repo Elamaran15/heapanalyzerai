@@ -52,6 +52,8 @@ export const api = {
   removeSource: (id: string) => invoke<SourceRow[]>("remove_source", { id }),
   moveSource: (id: string, up: boolean) => invoke<SourceRow[]>("move_source", { id, up }),
   forgetToken: (host: string) => invoke<void>("forget_token", { host }),
+  /** Saved source folders finished loading at startup (a fast reopen can finish before they do). */
+  onSourcesRestored: (cb: () => void) => listen<null>("sources-restored", () => cb()),
   onMcpApproval: (cb: (r: McpApprovalRequest) => void) => listen<McpApprovalRequest>("mcp-approval", (e) => cb(e.payload)),
   onMcpApprovalClosed: (cb: (id: number) => void) => listen<number>("mcp-approval-closed", (e) => cb(e.payload)),
   aiConnections: () => invoke<AiConfig>("ai_connections"),
