@@ -41,7 +41,10 @@ fn looking_up_the_folder_leaves_nothing_next_to_the_dump() {
     let (_root, dump, ws) = setup("nolitter");
     let dir = sidecar::dir_for(&dump, &ws);
     assert_eq!(dir.file_name().unwrap(), "app.hprof.heapai");
-    assert!(!dir.exists(), "a miss that is never saved must not leave an empty folder");
+    assert!(
+        !dir.exists(),
+        "a miss that is never saved must not leave an empty folder"
+    );
 }
 
 #[test]
