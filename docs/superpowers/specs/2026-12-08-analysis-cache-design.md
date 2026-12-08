@@ -1,6 +1,6 @@
 # Analysis cache next to the dump — design
 
-Date: 2026-12-08. Status: draft for approval.
+Date: 2026-12-08. Status: ready for approval.
 
 ## Why
 
@@ -152,8 +152,8 @@ live `HeapDump` exists at once, and the background re-index of step 1 goes away.
   in the head or tail, a size or mtime change, a settings change, a truncated `summary.json.gz`, a missing
   `stamp.json` and a read-only folder each fall back correctly. "Delete analysis" removes the folder.
 
-## Open questions for the user
+## Decisions
 
-1. After an instant reopen in step 1, should the background re-index start at once? Then deep views are
-   likely ready when you click, but the laptop is busy for about 28 min. The alternative is to start it
-   only when you first open a view that needs it, and wait then.
+- **User, 2026-12-08:** after an instant reopen in step 1, the background re-index starts right away, so deep
+  views are likely ready by the time they're opened. The laptop is busy for the length of a fresh analysis.
+  Step 2 removes the re-index altogether.
