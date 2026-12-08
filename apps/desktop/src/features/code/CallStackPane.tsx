@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Layers } from "lucide-react";
 import { visibleText } from "../../ipc/escape";
 import { threadLabel } from "../threads/threadLabel";
 import type { ThreadStack } from "../../ipc/types";
@@ -34,13 +35,18 @@ export function CallStackPane({ thread, stack, current }: { thread: { serial: nu
   // A target hidden in a fold (or gone) falls back to the first row, so there is always one tab stop.
   const stopId = rows.some((r) => idOf(r) === wanted) ? wanted : rows[0] && idOf(rows[0]);
   return (
-    <section aria-label="Call stack" className="flex-1 min-h-0 overflow-auto p-2">
-      <h2 className="text-sm font-semibold px-2 py-1">Call stack{thread ? ` · ${threadLabel(thread)}` : ""}</h2>
+    <section aria-label="Call stack" className="pane pane-stack">
+      <h2 className="pane-head">
+        <Layers size={14} className="pane-icon" aria-hidden="true" />
+        <span className="pane-title">Call stack</span>
+        {thread && <span className="pane-sub">{threadLabel(thread)}</span>}
+        {stack && <span className="pane-count">{stack.frames.length} frames</span>}
+      </h2>
       {!thread || !stack || rows.length === 0 ? (
         <p className="text-sm muted p-2">No call stack to show. Open a frame from Threads.</p>
       ) : (
         <ul
-          className="mono text-xs flex flex-col"
+          className="pane-body mono text-xs flex flex-col"
           onKeyDown={(e) => {
             const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
             if (!d) return;

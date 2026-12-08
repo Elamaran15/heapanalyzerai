@@ -142,6 +142,7 @@ export function CodeView({ report, hasSources, sourceRoot, onConnect }: { report
     });
   };
   const [codeSizes] = useState(() => sanitizeSizes(useWorkspace.getState().sizes.code, 2));
+  const [leftSizes] = useState(() => sanitizeSizes(useWorkspace.getState().sizes["code-left"], 2));
   const resolved = useApplyTheme();
   useEffect(() => applyMonacoTheme(resolved), [resolved]);
 
@@ -176,8 +177,22 @@ export function CodeView({ report, hasSources, sourceRoot, onConnect }: { report
             </select>
           </label>
         )}
-        <CallStackPane thread={thread} stack={stack} current={idx >= 0 ? idx : undefined} />
-        <FrameValues dump={report.summary.path} frame={frame} serial={thread?.serial} index={idx >= 0 ? idx : undefined} />
+        {/* Two panes with their own headers and a draggable divider: where the thread is, then what that frame holds. */}
+        <Group
+          id="code-left"
+          orientation="vertical"
+          className="flex-1 min-h-0"
+          defaultLayout={leftSizes ? { calls: leftSizes[0], values: leftSizes[1] } : undefined}
+          onLayoutChanged={(l) => useWorkspace.getState().setSizes("code-left", [l.calls, l.values])}
+        >
+          <Panel id="calls" defaultSize="60%" minSize="20%" className="flex flex-col min-h-0">
+            <CallStackPane thread={thread} stack={stack} current={idx >= 0 ? idx : undefined} />
+          </Panel>
+          <Separator className="shell-sep shell-sep-row" aria-label="Resize the call stack and the frame values" />
+          <Panel id="values" defaultSize="40%" minSize="15%" className="flex flex-col min-h-0">
+            <FrameValues dump={report.summary.path} frame={frame} serial={thread?.serial} index={idx >= 0 ? idx : undefined} />
+          </Panel>
+        </Group>
       </Panel>
       <Separator className="shell-sep" aria-label="Resize the call stack" />
       <Panel id="source" minSize="25%" className="flex flex-col min-w-0">
@@ -189,6 +204,8 @@ export function CodeView({ report, hasSources, sourceRoot, onConnect }: { report
         ) : missing ? (
           <EmptySource className={className} reason={reason} />
         ) : (
+          // The editor fills what the path bar leaves; at height 100% under it, its bottom row and sideways scrollbar were cut off.
+          <div className="flex-1 min-h-0">
           <Editor
             height="100%"
             language="java"
@@ -197,8 +214,9 @@ export function CodeView({ report, hasSources, sourceRoot, onConnect }: { report
             path={file?.path}
             value={file?.text ?? ""}
             onMount={onMount}
-            options={{ readOnly: true, glyphMargin: true, minimap: { enabled: true }, fontSize: 13, lineHeight: 20, fontFamily: CODE_FONT, fontLigatures: false, scrollBeyondLastLine: false }}
+            options={{ readOnly: true, glyphMargin: true, minimap: { enabled: true }, fontSize: 13, lineHeight: 20, fontFamily: CODE_FONT, fontLigatures: false, scrollBeyondLastLine: false, wordWrap: "off", automaticLayout: true, scrollbar: { horizontal: "visible", horizontalScrollbarSize: 12, alwaysConsumeMouseWheel: false } }}
           />
+          </div>
         )}
         {nav && <NavResults title={nav.title} hits={nav.hits} onClose={closeNav} />}
         {peek && <PeekZone key={peek.object_id} dump={report.summary.path} annotation={peek} onClose={closePeek} />}

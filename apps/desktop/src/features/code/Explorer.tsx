@@ -1,11 +1,14 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
+import { Box, ChevronDown, ChevronRight, FileCode, Folder, Package } from "lucide-react";
 import { bytes } from "../../ipc/api";
 import { visibleText } from "../../ipc/escape";
 import { isUnavailable, useSourceFiles } from "../../ipc/queries";
 import { useSelection } from "../../state/selection";
 import { YourCode } from "./YourCode";
 import { SourceCoverage } from "./SourceCoverage";
-import { treeRows } from "./treeRows";
+import { treeRows, type TreeKind } from "./treeRows";
+
+const ICON = { module: Box, root: Folder, folder: Folder, package: Package, file: FileCode } satisfies Record<TreeKind, unknown>;
 
 // shortcut: Maven/Gradle layout only; upgrade when the engine reports class names.
 const classOf = (path: string) => path.replace(/^.*?src\/(main|test)\/java\//, "").replace(/\.java$/, "").replaceAll("/", ".");
@@ -39,28 +42,35 @@ export function Explorer({ dump }: { dump: string }) {
         <span className="min-w-0 [overflow-wrap:anywhere]">Only files holding memory</span>
       </label>
       {error && <div className="muted p-2">Could not list the source files.</div>}
-      <ul aria-label="Source files" className="flex flex-col">
+      <ul aria-label="Source files" className="ft">
         {rows.map((r) => {
           const name = visibleText(r.label).text;
-          const pad = { paddingLeft: 8 + r.depth * 14 };
-          return r.dir ? (
+          const Icon = ICON[r.kind];
+          // Indent guides: one hairline per level, under the chevron column of each parent.
+          const lead = { paddingLeft: 8 + r.depth * 14, "--ft-depth": r.depth } as CSSProperties;
+          const open = !closed.has(r.path);
+          return (
             <li key={r.path}>
-              <button className="frame-row w-full muted" style={pad} aria-expanded={!closed.has(r.path)} title={visibleText(r.path).text} onClick={() => toggle(r.path)}>
-                <span className="truncate flex-1 min-w-0 text-left">{closed.has(r.path) ? "›" : "⌄"} {name}</span>
-              </button>
-            </li>
-          ) : (
-            <li key={r.path}>
-              <button
-                className="frame-row w-full"
-                style={pad}
-                aria-current={file === classOf(r.path) ? "true" : undefined}
-                title={visibleText(r.path).text}
-                onClick={() => select({ file: classOf(r.path), path: r.path })}
-              >
-                <span className="truncate flex-1 min-w-0 text-left" title={name}>{name}</span>
-                {r.bytes != null && <span className="muted text-xs tabular-nums shrink-0">{bytes(r.bytes)}</span>}
-              </button>
+              {r.dir ? (
+                <button className={`ft-row ft-${r.kind}`} style={lead} aria-expanded={open} title={visibleText(r.title).text} onClick={() => toggle(r.path)}>
+                  {open ? <ChevronDown size={14} className="ft-chev" aria-hidden="true" /> : <ChevronRight size={14} className="ft-chev" aria-hidden="true" />}
+                  <Icon size={14} className="ft-icon" aria-hidden="true" />
+                  <span className="ft-name">{name}</span>
+                </button>
+              ) : (
+                <button
+                  className="ft-row ft-file"
+                  style={lead}
+                  aria-current={file === classOf(r.path) ? "true" : undefined}
+                  title={visibleText(r.title).text}
+                  onClick={() => select({ file: classOf(r.path), path: r.path })}
+                >
+                  <span className="ft-chev" aria-hidden="true" />
+                  <Icon size={14} className="ft-icon" aria-hidden="true" />
+                  <span className="ft-name">{name}</span>
+                  {r.bytes != null && <span className="ft-size">{bytes(r.bytes)}</span>}
+                </button>
+              )}
             </li>
           );
         })}
