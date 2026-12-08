@@ -39,7 +39,10 @@ fn sha_of(f: &mut File, from: u64, len: u64) -> io::Result<String> {
     f.seek(SeekFrom::Start(from))?;
     let mut buf = Vec::with_capacity(len as usize);
     f.take(len).read_to_end(&mut buf)?;
-    Ok(Sha256::digest(&buf).iter().map(|b| format!("{b:02x}")).collect())
+    Ok(Sha256::digest(&buf)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect())
 }
 
 /// Who the dump is: size, modified time, and hashes of its first and last MiB (mtime alone is not trusted).
@@ -47,7 +50,10 @@ pub fn stamp_of(dump: &Path, settings: serde_json::Value) -> io::Result<Stamp> {
     let mut f = File::open(dump)?;
     let meta = f.metadata()?;
     let size = meta.len();
-    let mtime_ns = meta.modified()?.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos());
+    let mtime_ns = meta
+        .modified()?
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
     let edge = size.min(EDGE);
     Ok(Stamp {
         version: FORMAT_VERSION,
@@ -72,13 +78,21 @@ pub fn dir_for(dump: &Path, workspace_dir: &Path) -> PathBuf {
     let probe = dir.join(".probe");
     let ok = std::fs::create_dir_all(&dir).is_ok() && std::fs::write(&probe, b"").is_ok();
     let _ = std::fs::remove_file(&probe);
-    if ok { dir } else { workspace_dir.join("heapai") }
+    if ok {
+        dir
+    } else {
+        workspace_dir.join("heapai")
+    }
 }
 
 /// The cached summary when `dir` holds one for exactly this dump and these settings.
 pub fn read(dir: &Path, want: &Stamp) -> Option<serde_json::Value> {
     let mut raw = Vec::new();
-    File::open(dir.join(STAMP)).ok()?.take(MAX_STAMP).read_to_end(&mut raw).ok()?;
+    File::open(dir.join(STAMP))
+        .ok()?
+        .take(MAX_STAMP)
+        .read_to_end(&mut raw)
+        .ok()?;
     let mut got: Stamp = serde_json::from_slice(&raw).ok()?;
     let mut want = want.clone();
     (got.full_sha, want.full_sha) = (None, None);
@@ -86,7 +100,10 @@ pub fn read(dir: &Path, want: &Stamp) -> Option<serde_json::Value> {
         return None;
     }
     let mut json = Vec::new();
-    GzDecoder::new(File::open(dir.join(SUMMARY)).ok()?).take(MAX_SUMMARY + 1).read_to_end(&mut json).ok()?;
+    GzDecoder::new(File::open(dir.join(SUMMARY)).ok()?)
+        .take(MAX_SUMMARY + 1)
+        .read_to_end(&mut json)
+        .ok()?;
     if json.len() as u64 > MAX_SUMMARY {
         return None;
     }

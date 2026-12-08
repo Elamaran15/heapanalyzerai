@@ -8,7 +8,8 @@ use serde_json::json;
 
 /// A fresh folder holding a 3 MiB patterned dump; returns (folder, dump, workspace).
 fn setup(name: &str) -> (PathBuf, PathBuf, PathBuf) {
-    let root = std::env::temp_dir().join(format!("heap-ingest-sidecar-{name}-{}", std::process::id()));
+    let root =
+        std::env::temp_dir().join(format!("heap-ingest-sidecar-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&root);
     fs::create_dir_all(&root).unwrap();
     let dump = root.join("app.hprof");
@@ -45,7 +46,12 @@ fn same_size_same_mtime_different_tail_misses() {
     let mut bytes = fs::read(&dump).unwrap();
     *bytes.last_mut().unwrap() ^= 0xff;
     fs::write(&dump, bytes).unwrap();
-    fs::File::options().write(true).open(&dump).unwrap().set_modified(mtime).unwrap();
+    fs::File::options()
+        .write(true)
+        .open(&dump)
+        .unwrap()
+        .set_modified(mtime)
+        .unwrap();
     let again = stamp(&dump);
     assert_eq!((again.size, again.mtime_ns), (s.size, s.mtime_ns));
     assert_eq!(sidecar::read(&dir, &again), None);
@@ -58,7 +64,12 @@ fn size_or_settings_change_misses() {
     sidecar::write(&dir, &stamp(&dump), &summary()).unwrap();
     let masked = sidecar::stamp_of(&dump, json!({ "mask_all": true })).unwrap();
     assert_eq!(sidecar::read(&dir, &masked), None);
-    fs::File::options().append(true).open(&dump).unwrap().write_all(b"x").unwrap();
+    fs::File::options()
+        .append(true)
+        .open(&dump)
+        .unwrap()
+        .write_all(b"x")
+        .unwrap();
     assert_eq!(sidecar::read(&dir, &stamp(&dump)), None);
 }
 
@@ -69,7 +80,11 @@ fn half_written_cache_misses() {
     let s = stamp(&dump);
     sidecar::write(&dir, &s, &summary()).unwrap();
     fs::write(dir.join("summary.json.tmp-1-0"), b"junk").unwrap();
-    assert_eq!(sidecar::read(&dir, &s), Some(summary()), "a leftover temp file is ignored");
+    assert_eq!(
+        sidecar::read(&dir, &s),
+        Some(summary()),
+        "a leftover temp file is ignored"
+    );
     let gz = dir.join("summary.json.gz");
     let full = fs::read(&gz).unwrap();
     fs::write(&gz, &full[..10]).unwrap();

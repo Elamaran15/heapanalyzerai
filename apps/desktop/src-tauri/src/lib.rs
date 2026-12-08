@@ -5,6 +5,7 @@
 //! threads so the window stays responsive.
 
 mod ai;
+mod cache;
 mod frame_detail;
 mod mcp_gate;
 mod source_set;
