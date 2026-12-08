@@ -825,11 +825,10 @@ struct AppPackages {
 
 /// Reads only: the dump already holds the applied list; a guess is inferred once and cached by the engine.
 async fn app_packages_now(state: &AppState) -> Cmd<AppPackages> {
-    let (set, dump, summary) = (
-        state.sources.lock().unwrap().clone(),
-        state.dump.lock().unwrap().clone(),
-        summary_only(state),
-    );
+    // One statement per lock: guards in a tuple live to its end, and summary_only locks `dump` again.
+    let set = state.sources.lock().unwrap().clone();
+    let dump = state.dump.lock().unwrap().clone();
+    let summary = summary_only(state);
     blocking(move || {
         let (_, source) = effective_packages(
             &load_settings(&workspace::root()).app_packages,
@@ -1876,6 +1875,25 @@ mod tests {
         assert!(st.dump.lock().unwrap().is_some());
         assert!(st.summary.lock().unwrap().is_none());
         assert!(run(live(&st)).is_ok());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn app_packages_answers_before_and_after_the_swap() {
+        let (root, p) = cached_dump("pkgs");
+        let st = Arc::new(AppState::default());
+        let job = st.begin_job();
+        let (_, tx) = open_cached(&p, &st, &job, &root).expect("a hit");
+        let ask = |st: &Arc<AppState>| {
+            let (done, got) = std::sync::mpsc::channel();
+            let st = st.clone();
+            std::thread::spawn(move || done.send(run(app_packages_now(&st)).is_ok()));
+            got.recv_timeout(std::time::Duration::from_secs(10))
+                .expect("app_packages hung: it holds the dump lock while locking it again")
+        };
+        assert!(ask(&st), "served from the summary");
+        install_live(&st, &job, heap_core::HeapDump::open(&p).unwrap(), None, tx);
+        assert!(ask(&st), "served from the live dump");
         let _ = std::fs::remove_dir_all(&root);
     }
 
