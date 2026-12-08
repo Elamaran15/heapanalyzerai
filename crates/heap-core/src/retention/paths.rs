@@ -305,7 +305,9 @@ mod tests {
         let d = b.open();
         let r = d.retention_paths(tail, 1).unwrap();
         assert_eq!((r.paths[0].len(), r.truncated), (10, false));
-        let (g, dg) = d.graph_with(&|_, _, _| {}).unwrap();
+        let (g, dg) = d
+            .graph_with(&|_, _, _| {}, &std::sync::atomic::AtomicBool::new(false))
+            .unwrap();
         let t = g.node_of_id(&d, tail).unwrap();
         let far = Instant::now() + Duration::from_secs(60);
         let (paths, truncated) = shortest_paths(g, &d, dg, t, 1, false, 3, far);

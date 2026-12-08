@@ -237,6 +237,150 @@ fn crash_site_becomes_a_critical_finding() {
 }
 
 #[test]
+fn crash_site_points_past_framework_and_driver_frames() {
+    let mut b = DumpBuilder::new(8);
+    b.class("java/lang/Object", 0, 0, &[], &[]);
+    let thread_c = b.class("java/lang/Thread", 0, 0, &[("name", OBJ)], &[]);
+    let oom = b.class("java/lang/OutOfMemoryError", 0, 0, &[], &[]);
+    let hib = b.class(
+        "org/hibernate/sql/results/spi/ListResultsConsumer",
+        0,
+        0,
+        &[],
+        &[],
+    );
+    let pg = b.class("org/postgresql/jdbc/PgResultSet", 0, 0, &[], &[]);
+    let app = b.class("com/a/export/StatementExportService", 0, 0, &[], &[]);
+    let t = b.instance(thread_c, &[0]);
+    let mut frames = vec![(oom, "<init>")];
+    frames.extend(std::iter::repeat_n((hib, "consume"), 20));
+    frames.push((pg, "next"));
+    frames.push((app, "exportInMemory"));
+    b.thread(t, 1, &frames, &[]);
+    let d = b.open();
+    let c = d.crash_site().unwrap();
+    assert_eq!(c.frame_index, 22);
+    let f = of(d.findings(), "crash-site");
+    assert!(
+        f[0].title_plain
+            .contains("com.a.export.StatementExportService.exportInMemory"),
+        "{}",
+        f[0].title_plain
+    );
+}
+
+#[test]
+fn database_result_names_the_calling_code() {
+    let mut b = DumpBuilder::new(8);
+    b.class("java/lang/Object", 0, 0, &[], &[]);
+    let thread_c = b.class("java/lang/Thread", 0, 0, &[("name", OBJ)], &[]);
+    let rs_c = b.class(
+        "org/postgresql/jdbc/PgResultSet",
+        0,
+        0,
+        &[("rows", OBJ)],
+        &[],
+    );
+    let hib = b.class("org/hibernate/Consumer", 0, 0, &[("rs", OBJ)], &[]);
+    let app = b.class("com/a/export/StatementExportService", 0, 0, &[], &[]);
+    let t = b.instance(thread_c, &[0]);
+    let big = b.prim_array(BYTE, BIG);
+    let rs = b.instance(rs_c, &[big]);
+    let h = b.instance(hib, &[rs]);
+    b.thread(
+        t,
+        1,
+        &[(hib, "consume"), (app, "exportInMemory")],
+        &[(h, 0)],
+    );
+    let d = b.open();
+    let f = of(d.findings(), "full-buffering");
+    assert_eq!(f.len(), 1);
+    assert!(
+        f[0].title_plain.ends_with(
+            "loaded fully into memory by com.a.export.StatementExportService.exportInMemory"
+        ),
+        "{}",
+        f[0].title_plain
+    );
+    assert!(
+        f[0].evidence
+            .iter()
+            .any(|e| matches!(e, Citation::Frame { frame_index: 1, .. }))
+    );
+}
+
+#[test]
+fn database_result_shared_with_a_pool_still_names_the_calling_code() {
+    // The thread's local reaches the result directly; a pool also reaches it, further from any root.
+    let mut b = DumpBuilder::new(8);
+    b.class("java/lang/Object", 0, 0, &[], &[]);
+    let thread_c = b.class("java/lang/Thread", 0, 0, &[("name", OBJ)], &[]);
+    let rs_c = b.class(
+        "org/postgresql/jdbc/PgResultSet",
+        0,
+        0,
+        &[("rows", OBJ)],
+        &[],
+    );
+    let link = b.class("com/zaxxer/hikari/Link", 0, 0, &[("next", OBJ)], &[]);
+    let app = b.class("com/a/export/StatementExportService", 0, 0, &[], &[]);
+    let t = b.instance(thread_c, &[0]);
+    let big = b.prim_array(BYTE, BIG);
+    let rs = b.instance(rs_c, &[big]);
+    let l3 = b.instance(link, &[rs]);
+    let l2 = b.instance(link, &[l3]);
+    let l1 = b.instance(link, &[l2]);
+    b.root(sub::ROOT_JNI_GLOBAL, l1);
+    b.thread(t, 1, &[(app, "exportInMemory")], &[(rs, 0)]);
+    let d = b.open();
+    let f = of(d.findings(), "full-buffering");
+    assert_eq!(f.len(), 1);
+    assert!(
+        f[0].title_plain
+            .ends_with("by com.a.export.StatementExportService.exportInMemory"),
+        "{}",
+        f[0].title_plain
+    );
+}
+
+#[test]
+fn per_thread_objects_of_a_thread_pool_are_not_churn() {
+    // 60 pool threads, three classes with one instance per thread (59: one thread was between requests).
+    let mut b = DumpBuilder::new(8);
+    b.class("java/lang/Object", 0, 0, &[], &[]);
+    let str_c = b.class(
+        "java/lang/String",
+        0,
+        0,
+        &[("value", OBJ), ("coder", BYTE)],
+        &[],
+    );
+    let thread_c = b.class("java/lang/Thread", 0, 0, &[("name", OBJ)], &[]);
+    for k in 1..=60u64 {
+        let text = b.byte_array(format!("http-nio-8080-exec-{k}").as_bytes());
+        let name = b.instance(str_c, &[text, 0]);
+        let t = b.instance(thread_c, &[name]);
+        b.thread(t, k as u32, &[], &[]);
+    }
+    for (cls, n) in [
+        ("Request", 60),
+        ("Response", 60),
+        ("Processor", 60),
+        ("Ctx", 59),
+        ("Chain", 59),
+        ("Filter", 59),
+    ] {
+        let c = b.class(&format!("org/apache/coyote/{cls}"), 0, 0, &[], &[]);
+        for _ in 0..n {
+            b.instance(c, &[]);
+        }
+    }
+    let d = b.open();
+    assert!(of(d.findings(), "client-churn").is_empty());
+}
+
+#[test]
 fn thread_local_on_pooled_thread() {
     let mut b = DumpBuilder::new(8);
     b.class("java/lang/Object", 0, 0, &[], &[]);

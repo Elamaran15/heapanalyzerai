@@ -383,7 +383,7 @@ fn full_buffering(ctx: &Ctx) -> Result<Vec<Finding>, Stop> {
             continue;
         }
         let cname = d.class_name_of(e);
-        let plain = if kinds[e.class as usize] == 1 {
+        let mut plain = if kinds[e.class as usize] == 1 {
             format!(
                 "{} of data was collected in one in-memory byte stream",
                 human(r)
@@ -394,17 +394,75 @@ fn full_buffering(ctx: &Ctx) -> Result<Vec<Finding>, Stop> {
                 human(r)
             )
         };
+        let mut evidence = vec![object(ctx, e.id)?];
+        if let Some(c) = holding_frame(ctx, e.id)? {
+            if let Citation::Frame {
+                class_name, method, ..
+            } = &c
+            {
+                plain = format!("{plain} by {class_name}.{method}");
+            }
+            evidence.push(c);
+        }
         out.push(finding(
             "full-buffering",
             format!("{:x}", e.id),
             ctx.severity(r),
             (plain, format!("{cname} #{:x} retains {}", e.id, human(r))),
-            vec![object(ctx, e.id)?],
+            evidence,
             r,
             fixes::FULL_BUFFERING,
         ));
     }
     Ok(out)
+}
+
+/// The first application frame of the thread that holds `id`: the thread whose stack alone keeps it alive (found
+/// by climbing the dominator tree), else the thread its shortest GC-root path starts from, as when a connection
+/// pool also reaches a result set. None when no thread holds it or the thread runs no application code.
+fn holding_frame(ctx: &Ctx, id: u64) -> Result<Option<Citation>, Stop> {
+    let d = ctx.d;
+    let threads = d.threads();
+    let thread_of = |oid: u64| threads.iter().find(|t| t.object_id == oid);
+    let mut holder = None;
+    let mut cur = id;
+    // Dominator chains can be as long as a linked list; a holder far up is not "the caller" anyway.
+    for _ in 0..10_000 {
+        let Some(up) = d.immediate_dominator(cur)? else {
+            break;
+        };
+        if let Some(t) = thread_of(up) {
+            holder = Some(t);
+            break;
+        }
+        cur = up;
+    }
+    if holder.is_none() {
+        // Best effort: no path (or a timed-out search) just leaves the caller unnamed.
+        let paths = d.retention_paths(id, 1).ok();
+        holder = paths
+            .as_ref()
+            .and_then(|p| p.paths.first())
+            .and_then(|p| p.first())
+            .and_then(|hop| thread_of(hop.object));
+    }
+    let Some(t) = holder else {
+        return Ok(None);
+    };
+    let origins = d.origins(&t.frames);
+    Ok(origins
+        .iter()
+        .position(|o| *o == crate::threads::Origin::App)
+        .map(|i| {
+            let f = &t.frames[i];
+            Citation::Frame {
+                thread_serial: t.serial,
+                frame_index: i,
+                class_name: f.class_name.clone(),
+                method: f.method.clone(),
+                line: f.line,
+            }
+        }))
 }
 
 fn key_like(name: &str) -> bool {
@@ -1024,8 +1082,19 @@ fn client_churn(ctx: &Ctx) -> Result<Vec<Finding>, Stop> {
             groups.entry((pkg, counts[ci])).or_default().push(ci);
         }
     }
+    // One object per thread of a big pool (Tomcat's 200 workers, each mid-request) is per-thread state, not
+    // churn; a few threads may be between requests, so counts up to 5 % short still match.
+    let mut pools: HashMap<String, u64> = HashMap::new();
+    for t in ctx.d.threads() {
+        *pools.entry(pool_key(&t.name)).or_default() += 1;
+    }
+    let per_thread = |n: u64| {
+        pools
+            .values()
+            .any(|&p| p >= MIN_CLIENTS && n <= p && n * 20 >= p * 19)
+    };
     for ((pkg, n), cls) in groups {
-        if cls.len() < MIN_GROUP {
+        if cls.len() < MIN_GROUP || per_thread(n) {
             continue;
         }
         // Max, never sum: the classes retain each other.
