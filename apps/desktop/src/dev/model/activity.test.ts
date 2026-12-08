@@ -46,7 +46,7 @@ describe("classify + summarize", () => {
     const f: Frame = { class_name: "x.Y", method: "z", source_file: null, line: null, native: false, locals: [] };
     const { a, s } = run({ serial: 1, name: "t", object_id: 1, frames: [f] });
     expect(a.kind).toBe("unknown");
-    expect(s).toBe("Running Y.z");
+    expect(s).toBe("In Y.z");
   });
 });
 
@@ -88,12 +88,12 @@ describe("rule boundaries", () => {
   });
   it("running needs an app frame on top", () => {
     expect(run(th([appF])).s).toBe("Running Svc.go");
-    expect(run(th([fr("x.Y", "z"), appF])).s).toBe("Running Y.z");
+    expect(run(th([fr("x.Y", "z"), appF])).s).toBe("In Y.z");
   });
   it("zero frames", () => {
     const r = run(th([]));
     expect(r.a).toMatchObject({ kind: "unknown", frame_index: null });
-    expect(r.s).toMatch(/^Running /);
+    expect(r.s).toBe("In unknown code");
   });
 });
 

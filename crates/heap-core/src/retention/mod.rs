@@ -10,7 +10,7 @@ mod scratch;
 #[doc(hidden)]
 pub mod testdump;
 
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
 use serde::Serialize;
@@ -103,12 +103,20 @@ fn message(e: HeapError) -> String {
     }
 }
 
+/// For lazy builds, which nobody cancels.
+static NEVER: AtomicBool = AtomicBool::new(false);
+
 impl HeapDump {
-    fn graph_with(&self, progress: &dyn Fn(Phase, u64, u64)) -> Result<&(Graph, DomGraph)> {
+    /// A cancelled build is cached like a failed one; callers that cancel drop the dump.
+    fn graph_with(
+        &self,
+        progress: &dyn Fn(Phase, u64, u64),
+        cancel: &AtomicBool,
+    ) -> Result<&(Graph, DomGraph)> {
         cached(self.retention_graph.get_or_init(|| {
             let t = Instant::now();
             let r = Graph::new(self).and_then(|g| {
-                let dg = build_graph(&g, self, progress)?;
+                let dg = build_graph(&g, self, progress, cancel)?;
                 Ok((g, dg))
             });
             self.retention_ms
@@ -121,11 +129,12 @@ impl HeapDump {
     fn retention_with(
         &self,
         progress: &dyn Fn(Phase, u64, u64),
+        cancel: &AtomicBool,
     ) -> Result<(&Graph, &DomGraph, &Sizes)> {
-        let (g, dg) = self.graph_with(progress)?;
+        let (g, dg) = self.graph_with(progress, cancel)?;
         let s = cached(self.retention_sizes.get_or_init(|| {
             let t = Instant::now();
-            let r = build_sizes(g, self, dg).map_err(message);
+            let r = build_sizes(g, self, dg, cancel).map_err(message);
             self.retention_ms
                 .fetch_add(t.elapsed().as_millis() as u64, Ordering::Relaxed);
             r
@@ -134,14 +143,23 @@ impl HeapDump {
     }
 
     fn retention(&self) -> Result<(&Graph, &DomGraph, &Sizes)> {
-        self.retention_with(&|_, _, _| {})
+        self.retention_with(&|_, _, _| {}, &NEVER)
     }
 
     /// Eager build of the dominator tree and retained sizes, reporting progress.
     pub fn build_retention(&self, progress: &dyn Fn(Phase, u64, u64)) -> Result<()> {
-        self.graph_with(progress)?;
+        self.build_retention_cancellable(progress, &NEVER)
+    }
+
+    /// `build_retention` that stops with `HeapError::Cancelled` soon after `cancel` is set.
+    pub fn build_retention_cancellable(
+        &self,
+        progress: &dyn Fn(Phase, u64, u64),
+        cancel: &AtomicBool,
+    ) -> Result<()> {
+        self.graph_with(progress, cancel)?;
         progress(Phase::Sizes, 0, 1);
-        self.retention_with(progress)?;
+        self.retention_with(progress, cancel)?;
         progress(Phase::Sizes, 1, 1);
         Ok(())
     }
@@ -216,7 +234,7 @@ impl HeapDump {
 
     /// Shortest GC-root paths to `id`, strong references first; `max_paths` is clamped to 1..=10.
     pub fn retention_paths(&self, id: u64, max_paths: usize) -> Result<RetentionPaths> {
-        let (g, dg) = self.graph_with(&|_, _, _| {})?;
+        let (g, dg) = self.graph_with(&|_, _, _| {}, &NEVER)?;
         let target = dg.vertex[preorder(g, self, dg, id).ok_or_else(|| unreachable(id))? as usize];
         // The budget starts once the graph is built.
         let deadline = Instant::now() + PATH_BUDGET;
@@ -263,7 +281,7 @@ impl HeapDump {
     /// The field (or array slot as "[i]", static field as "static x") of `parent` that points straight
     /// at `child`; None when it doesn't.
     pub fn holder_field(&self, parent: u64, child: u64) -> Result<Option<String>> {
-        let (g, _) = self.graph_with(&|_, _, _| {})?;
+        let (g, _) = self.graph_with(&|_, _, _| {}, &NEVER)?;
         let (Some(p), Some(c)) = (g.node_of_id(self, parent), g.node_of_id(self, child)) else {
             return Ok(None);
         };
@@ -552,6 +570,24 @@ mod tests {
         assert_eq!(seen.last(), Some(&(super::Phase::Sizes, 1, 1)));
         assert!(seen.contains(&(super::Phase::Sizes, 0, 1)));
         assert!(!d.class_retained().unwrap().is_empty());
+    }
+
+    #[test]
+    fn cancel_stops_the_build_in_its_first_phase() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let (d, _) = diamond();
+        let cancel = AtomicBool::new(false);
+        let phases = std::sync::Mutex::new(Vec::new());
+        let r = d.build_retention_cancellable(
+            &|p, _, _| {
+                phases.lock().unwrap().push(p);
+                cancel.store(true, Ordering::Relaxed);
+            },
+            &cancel,
+        );
+        assert!(r.is_err());
+        assert_eq!(phases.into_inner().unwrap(), [super::Phase::Edges]);
+        assert!(!d.retention_ready());
     }
 
     /// Thread T with frames f0, f1: A is held by f0 only, S by both frames.

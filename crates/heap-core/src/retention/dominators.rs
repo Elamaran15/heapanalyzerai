@@ -1,23 +1,40 @@
-//! Preorder DFS, predecessor CSR and Semi-NCA immediate dominators (spec §4–§5).
+//! Successor table, preorder DFS, predecessor CSR and Semi-NCA immediate dominators (spec §4–§5).
 //!
 //! Semi-NCA after Georgiadis, Tarjan and Werneck (2006), with the semidominator step of
 //! Lengauer and Tarjan (1979). Resident arrays stay within 16 B per node in every phase.
+//!
+//! Peak memory: the dump is read once, in file order, into a successor table about a quarter of its size; every
+//! later pass works on that table. Scratch arrays a phase has finished with are released from the working set
+//! (`pages`), so the peak is the arrays one phase really uses, not everything ever mapped.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::ClassRetained;
 use super::graph::{Graph, ROOT};
 use super::scratch::{MmapVec, Scratch};
 use crate::HeapDump;
-use crate::error::Result;
+use crate::error::{HeapError, Result};
 
 const UNSEEN: u32 = u32::MAX;
 const NONE: u32 = u32::MAX;
+/// A successor-table entry for a slot whose id names no object or class.
+const DANGLING: u32 = u32::MAX;
 const TICK: u64 = 1 << 20;
+
+fn stop(cancel: &AtomicBool) -> Result<()> {
+    if cancel.load(Ordering::Relaxed) {
+        Err(HeapError::Cancelled)
+    } else {
+        Ok(())
+    }
+}
 
 /// Progress phases reported as `(phase, done, total)`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Phase {
+    /// Reading every reference out of the dump.
+    Edges,
     Dfs,
     Predecessors,
     Dominators,
@@ -45,9 +62,62 @@ pub(crate) fn build_graph(
     g: &Graph,
     d: &HeapDump,
     progress: &dyn Fn(Phase, u64, u64),
+    cancel: &AtomicBool,
 ) -> Result<DomGraph> {
     let nc = g.node_count() as usize;
     let scratch = Scratch::new()?;
+
+    // 0. Successor table in node order, which is about file order. An object's class (slot 0) stays implicit;
+    // null slots are left out, dangling ones kept as DANGLING. Ids are resolved here once, not once per pass.
+    let class_edge = |v: u32| g.class_edge(d, v);
+    let mut bound = 0u64;
+    for v in 0..nc as u32 {
+        bound += u64::from(g.out_degree(d, v)) - u64::from(class_edge(v).is_some());
+    }
+    if bound >= u64::from(u32::MAX) {
+        return Err(HeapError::Unsupported(format!(
+            "the dump holds {bound} references; retention supports up to {}",
+            u32::MAX - 1
+        )));
+    }
+    let mut succ_off = scratch.array::<u32>("succ_off", nc + 1)?;
+    let mut succ = scratch.array::<u32>("succ", bound as usize)?;
+    let (mut m, mut released) = (0usize, 0usize);
+    for v in 0..nc as u32 {
+        succ_off[v as usize] = m as u32;
+        for k in u32::from(class_edge(v).is_some())..g.out_degree(d, v) {
+            succ[m] = match g.succ(d, v, k) {
+                Some(w) => w,
+                None if g.slot_raw(d, v, k) != 0 => DANGLING,
+                None => continue,
+            };
+            m += 1;
+        }
+        if u64::from(v).is_multiple_of(TICK) {
+            progress(Phase::Edges, u64::from(v), nc as u64);
+            stop(cancel)?;
+            if let Some(e) = g.entry(d, v) {
+                crate::pages::release_behind(&d.map[..], &mut released, e.offset as usize);
+            }
+            succ.release(0..m);
+        }
+    }
+    succ_off[nc] = m as u32;
+    succ.truncate(m);
+    crate::pages::release(&d.map[..]);
+    succ.release(0..m);
+    succ_off.release(0..nc + 1);
+    progress(Phase::Edges, nc as u64, nc as u64);
+
+    let deg = |v: u32| {
+        u32::from(class_edge(v).is_some()) + succ_off[v as usize + 1] - succ_off[v as usize]
+    };
+    // Slot k of v, in the dump's slot order; DANGLING for an id that names nothing.
+    let nth = |v: u32, k: u32| match class_edge(v) {
+        Some(c) if k == 0 => c,
+        Some(_) => succ[(succ_off[v as usize] + k - 1) as usize],
+        None => succ[(succ_off[v as usize] + k) as usize],
+    };
 
     // 1. Iterative preorder DFS; idom[] holds the DFS parent for now.
     let mut pre = vec![UNSEEN; nc];
@@ -59,43 +129,47 @@ pub(crate) fn build_graph(
     pre[ROOT as usize] = 0;
     vertex[0] = ROOT;
     stack[0] = u64::from(ROOT) << 32;
-    let (mut n, mut sp) = (1usize, 1usize);
+    let (mut n, mut sp, mut deepest) = (1usize, 1usize, 1usize);
     while sp > 0 {
         let top = stack[sp - 1];
         let (v, k) = ((top >> 32) as u32, top as u32);
-        if k >= g.out_degree(d, v) {
+        if k >= deg(v) {
             sp -= 1;
             continue;
         }
         stack[sp - 1] = top + 1;
-        match g.succ(d, v, k) {
-            None => dangling += u64::from(g.slot_raw(d, v, k) != 0),
-            Some(w) if pre[w as usize] == UNSEEN => {
+        match nth(v, k) {
+            DANGLING => dangling += 1,
+            w if pre[w as usize] == UNSEEN => {
                 pre[w as usize] = n as u32;
                 vertex[n] = w;
                 idom[n] = pre[v as usize];
                 n += 1;
                 stack[sp] = u64::from(w) << 32;
                 sp += 1;
+                deepest = deepest.max(sp);
                 if (n as u64).is_multiple_of(TICK) {
                     progress(Phase::Dfs, n as u64, nc as u64);
+                    stop(cancel)?;
                 }
             }
-            Some(_) => {}
+            _ => {}
         }
     }
+    stack.release(0..deepest);
     progress(Phase::Dfs, n as u64, n as u64);
     vertex.truncate(n);
     idom.truncate(n);
     idom.shrink_to_fit();
 
-    // 2. Predecessor CSR in preorder numbers: count, prefix-sum, fill through a cursor copy.
+    // 2. Predecessor CSR in preorder numbers: count, prefix-sum, fill using pred_off[p] as the cursor, shift back.
     let mut pred_off = scratch.array::<u64>("pred_off", n + 1)?;
-    let for_edges = |f: &mut dyn FnMut(usize, usize)| {
+    let for_edges = |f: &mut dyn FnMut(usize, usize)| -> Result<()> {
         for i in 0..n {
             let v = vertex[i];
-            for k in 0..g.out_degree(d, v) {
-                if let Some(w) = g.succ(d, v, k) {
+            for k in 0..deg(v) {
+                let w = nth(v, k);
+                if w != DANGLING {
                     let p = pre[w as usize] as usize;
                     if p != i {
                         f(i, p);
@@ -104,28 +178,35 @@ pub(crate) fn build_graph(
             }
             if (i as u64).is_multiple_of(TICK) {
                 progress(Phase::Predecessors, i as u64, n as u64);
+                stop(cancel)?;
             }
         }
+        Ok(())
     };
-    for_edges(&mut |_, p| pred_off[p + 1] += 1);
+    for_edges(&mut |_, p| pred_off[p + 1] += 1)?;
     for i in 0..n {
         pred_off[i + 1] += pred_off[i];
     }
-    let mut cursor = scratch.array::<u64>("pred_cursor", n)?;
-    cursor.copy_from_slice(&pred_off[..n]);
     let mut pred = scratch.array::<u32>("pred", pred_off[n] as usize)?;
     for_edges(&mut |i, p| {
-        pred[cursor[p] as usize] = i as u32;
-        cursor[p] += 1;
-    });
-    drop(cursor);
+        pred[pred_off[p] as usize] = i as u32;
+        pred_off[p] += 1;
+    })?;
+    for p in (1..=n).rev() {
+        pred_off[p] = pred_off[p - 1];
+    }
+    pred_off[0] = 0;
+    drop((succ, succ_off));
     progress(Phase::Predecessors, n as u64, n as u64);
 
-    // 3. Semidominators in reverse preorder; `pre` is freed to make room (spec §5).
+    // 3. Semidominators in reverse preorder; `pre` is freed and `vertex` released to make room (spec §5). The
+    // predecessor lists are read once, back to front, so the part already read is released as the loop goes.
     drop(pre);
+    vertex.release(0..n);
     let mut semi: Vec<u32> = (0..n as u32).collect();
     let mut label: Vec<u32> = (0..n as u32).collect();
     let mut ancestor = vec![NONE; n];
+    let mut done = n;
     for w in (1..n).rev() {
         let mut s = semi[w];
         for &v in &pred[pred_off[w] as usize..pred_off[w + 1] as usize] {
@@ -141,9 +222,14 @@ pub(crate) fn build_graph(
         ancestor[w] = idom[w]; // link to the DFS parent
         if (w as u64).is_multiple_of(TICK) {
             progress(Phase::Dominators, (n - w) as u64, n as u64);
+            stop(cancel)?;
+            pred.release(pred_off[w] as usize..pred_off[done] as usize);
+            pred_off.release(w..done + 1);
+            done = w;
         }
     }
     drop((label, ancestor));
+    stack.release(0..n);
 
     // 4. NCA: climb from the parent while above the semidominator.
     for w in 1..n {
@@ -160,6 +246,9 @@ pub(crate) fn build_graph(
     for (i, &v) in vertex.iter().enumerate() {
         pre[v as usize] = i as u32;
     }
+    // Kept for retention paths only; they page back in on use.
+    pred.release(0..pred.len());
+    pred_off.release(0..n + 1);
     Ok(DomGraph {
         pre,
         idom,
@@ -210,7 +299,12 @@ pub(crate) struct Sizes {
     scratch: Scratch,
 }
 
-pub(crate) fn build_sizes(g: &Graph, d: &HeapDump, dg: &DomGraph) -> Result<Sizes> {
+pub(crate) fn build_sizes(
+    g: &Graph,
+    d: &HeapDump,
+    dg: &DomGraph,
+    cancel: &AtomicBool,
+) -> Result<Sizes> {
     let n = dg.vertex.len();
     let (idom, vertex) = (&dg.idom, &dg.vertex);
     let scratch = Scratch::new()?;
@@ -223,9 +317,12 @@ pub(crate) fn build_sizes(g: &Graph, d: &HeapDump, dg: &DomGraph) -> Result<Size
         if i > 0 {
             retained[idom[i] as usize] += retained[i];
         }
+        if (i as u64).is_multiple_of(TICK) {
+            stop(cancel)?;
+        }
     }
 
-    // 2. Dominator-tree CSR: count, prefix-sum, fill through a cursor copy, sort each list.
+    // 2. Dominator-tree CSR: count, prefix-sum, fill using dom_off[p] as the cursor, shift back, sort each list.
     let mut dom_off = scratch.array::<u64>("dom_off", n + 1)?;
     for &p in &idom[1..] {
         dom_off[p as usize + 1] += 1;
@@ -233,14 +330,18 @@ pub(crate) fn build_sizes(g: &Graph, d: &HeapDump, dg: &DomGraph) -> Result<Size
     for i in 0..n {
         dom_off[i + 1] += dom_off[i];
     }
-    let mut cursor = scratch.array::<u64>("dom_cursor", n)?;
-    cursor.copy_from_slice(&dom_off[..n]);
     let mut dom_child = scratch.array::<u32>("dom_child", n.saturating_sub(1))?;
     for (j, &p) in idom.iter().enumerate().skip(1) {
-        dom_child[cursor[p as usize] as usize] = j as u32;
-        cursor[p as usize] += 1;
+        dom_child[dom_off[p as usize] as usize] = j as u32;
+        dom_off[p as usize] += 1;
     }
-    drop(cursor);
+    for p in (1..n).rev() {
+        dom_off[p] = dom_off[p - 1];
+    }
+    if n > 0 {
+        dom_off[0] = 0;
+    }
+    stop(cancel)?;
     for i in 0..n {
         dom_child[dom_off[i] as usize..dom_off[i + 1] as usize].sort_unstable_by(|&a, &b| {
             (retained[b as usize].cmp(&retained[a as usize]))
@@ -266,8 +367,12 @@ pub(crate) fn build_sizes(g: &Graph, d: &HeapDump, dg: &DomGraph) -> Result<Size
     // (preorder << 32 | next child index); depth can reach n.
     let mut stack = scratch.array::<u64>("dom_stack", n)?;
     stack[0] = 0; // ROOT is the start but gets no row
-    let mut sp = 1usize;
+    let (mut sp, mut steps, mut deepest) = (1usize, 0u64, 1usize);
     while sp > 0 {
+        steps += 1;
+        if steps.is_multiple_of(TICK) {
+            stop(cancel)?;
+        }
         let top = stack[sp - 1];
         let (i, k) = ((top >> 32) as usize, u64::from(top as u32));
         let next = dom_off[i] + k;
@@ -288,6 +393,7 @@ pub(crate) fn build_sizes(g: &Graph, d: &HeapDump, dg: &DomGraph) -> Result<Size
             *cnt += 1;
             stack[sp] = (c as u64) << 32;
             sp += 1;
+            deepest = deepest.max(sp);
         } else {
             sp -= 1;
             if let (true, Some(cnt)) = (i > 0, active.get_mut(&key(vertex[i]))) {
@@ -295,7 +401,11 @@ pub(crate) fn build_sizes(g: &Graph, d: &HeapDump, dg: &DomGraph) -> Result<Size
             }
         }
     }
+    stack.release(0..deepest);
     drop(stack);
+    // Kept for dominator-tree queries; they page back in on use.
+    dom_off.release(0..n + 1);
+    dom_child.release(0..n.saturating_sub(1));
     let mut class_rows: Vec<ClassRetained> = rows
         .into_values()
         .map(
@@ -347,7 +457,7 @@ mod tests {
 
     fn build(d: &HeapDump) -> (Graph, DomGraph) {
         let g = Graph::new(d).unwrap();
-        let dg = build_graph(&g, d, &|_, _, _| {}).unwrap();
+        let dg = build_graph(&g, d, &|_, _, _| {}, &AtomicBool::new(false)).unwrap();
         (g, dg)
     }
 
@@ -485,7 +595,7 @@ mod tests {
     }
 
     fn sizes(g: &Graph, d: &HeapDump, dg: &DomGraph) -> Sizes {
-        build_sizes(g, d, dg).unwrap()
+        build_sizes(g, d, dg, &AtomicBool::new(false)).unwrap()
     }
 
     fn retained_of(g: &Graph, d: &HeapDump, dg: &DomGraph, s: &Sizes, oid: u64) -> u64 {

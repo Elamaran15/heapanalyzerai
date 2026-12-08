@@ -665,7 +665,8 @@ pub fn summarize(name: &str, fs: &[Frame], a: &Activity) -> String {
         ActivityKind::Sleeping => format!("Sleeping in {at}"),
         ActivityKind::Running => format!("Running {at}"),
         ActivityKind::Jvm => "JVM housekeeping threads, no application code".into(),
-        ActivityKind::Unknown => format!("Running {}", where_(fs.first())),
+        // No rule matched and HPROF records no thread state, so name the top frame without claiming one.
+        ActivityKind::Unknown => format!("In {}", where_(fs.first())),
     }
 }
 
@@ -757,7 +758,7 @@ impl HeapDump {
         slot.get_or_insert(inferred).clone()
     }
 
-    fn origins(&self, frames: &[Frame]) -> Vec<Origin> {
+    pub(crate) fn origins(&self, frames: &[Frame]) -> Vec<Origin> {
         let pkgs = self.app_packages_in_use();
         frames
             .iter()
@@ -1102,12 +1103,13 @@ mod tests {
             assert_eq!(s, "JVM housekeeping threads, no application code");
         }
         assert_ne!(run("GC Thread#", &[]).0.kind, ActivityKind::Jvm);
-        assert_eq!(run("t", &[fr("x.Y", "z")]).1, "Running Y.z");
+        // No rule matched: HPROF has no thread state, so the wording names the top frame without claiming one.
+        assert_eq!(run("t", &[fr("x.Y", "z")]).1, "In Y.z");
         assert_eq!(run("t", &[app()]).1, "Running Svc.go");
-        assert_eq!(run("t", &[fr("x.Y", "z"), app()]).1, "Running Y.z");
+        assert_eq!(run("t", &[fr("x.Y", "z"), app()]).1, "In Y.z");
         let (a, s) = run("t", &[]);
         assert_eq!((a.kind, a.frame_index), (ActivityKind::Unknown, None));
-        assert!(s.starts_with("Running "));
+        assert_eq!(s, "In unknown code");
     }
 
     #[test]

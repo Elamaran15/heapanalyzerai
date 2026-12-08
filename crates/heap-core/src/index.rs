@@ -232,6 +232,7 @@ pub fn build(buf: &[u8], header: &Header, opts: &OpenOptions) -> Result<Index> {
     let mut cut_short = false;
     let (total, step) = (buf.len(), buf.len() / 100);
     let (mut records, mut reported) = (0u32, pos);
+    let mut released = 0;
     opts.report(Stage::Indexing, pos as u64, total as u64);
     while pos < buf.len() {
         // Cheap polling: an atomic load and a division every 4096 records.
@@ -319,7 +320,7 @@ pub fn build(buf: &[u8], header: &Header, opts: &OpenOptions) -> Result<Index> {
             }
             tag::HEAP_DUMP | tag::HEAP_DUMP_SEGMENT => {
                 // A bad sub-record loses the rest of this segment, not the whole dump.
-                match parse_heap_segment(&r, body, body_end, &mut ix) {
+                match parse_heap_segment(&r, body, body_end, &mut ix, &mut released) {
                     Ok(()) => {}
                     Err(HeapError::Truncated { .. }) if !complete => cut_short = true,
                     Err(
@@ -335,7 +336,9 @@ pub fn build(buf: &[u8], header: &Header, opts: &OpenOptions) -> Result<Index> {
             break;
         }
         pos = end;
+        crate::pages::release_behind(buf, &mut released, pos);
     }
+    crate::pages::release(buf);
     opts.report(Stage::Indexing, total as u64, total as u64);
     ix.truncated = cut_short || !ix.damaged_at.is_empty();
 
@@ -392,6 +395,7 @@ pub(crate) fn count_objects(
     let buf = r.buf;
     let (mut n, mut other) = (0, 0u64);
     let mut records = 0u32;
+    let mut released = 0;
     while pos + 9 <= buf.len() {
         records = records.wrapping_add(1);
         if records.is_multiple_of(4096)
@@ -416,7 +420,7 @@ pub(crate) fn count_objects(
         // Rough per-record cost of what `build` keeps: the text, a map entry, ids widened to u64.
         other += match t {
             tag::HEAP_DUMP | tag::HEAP_DUMP_SEGMENT => {
-                let (o, b) = count_segment_objects(r, pos + 9, end.min(buf.len()));
+                let (o, b) = count_segment_objects(r, pos + 9, end.min(buf.len()), &mut released);
                 n += o;
                 b
             }
@@ -426,14 +430,23 @@ pub(crate) fn count_objects(
             _ => 0,
         };
         pos = end;
+        crate::pages::release_behind(buf, &mut released, pos);
     }
+    crate::pages::release(buf);
     Some((n, other))
 }
 
 /// Object sub-records, and the bytes kept for every other sub-record (roots, class dumps).
-fn count_segment_objects(r: &Reader, mut p: usize, end: usize) -> (usize, u64) {
+/// `released`: see `pages::release_behind`; a segment can be most of the dump.
+fn count_segment_objects(
+    r: &Reader,
+    mut p: usize,
+    end: usize,
+    released: &mut usize,
+) -> (usize, u64) {
     let (mut n, mut other) = (0, 0u64);
     while p < end {
+        crate::pages::release_behind(r.buf, released, p);
         let Ok(next) = skip_sub_record(r, p) else {
             break;
         };
@@ -568,9 +581,16 @@ fn class_slot(ix: &mut Index, cid: u64) -> u32 {
     i
 }
 
-fn parse_heap_segment(r: &Reader, mut p: usize, end: usize, ix: &mut Index) -> Result<()> {
+fn parse_heap_segment(
+    r: &Reader,
+    mut p: usize,
+    end: usize,
+    ix: &mut Index,
+    released: &mut usize,
+) -> Result<()> {
     let isz = r.id_size;
     while p < end {
+        crate::pages::release_behind(r.buf, released, p);
         let at = p;
         let st = r.u1(p)?;
         p += 1;
@@ -798,7 +818,7 @@ mod tests {
             buf: &rec,
             id_size: 8,
         };
-        let (_, other) = count_segment_objects(&r, 0, rec.len());
+        let (_, other) = count_segment_objects(&r, 0, rec.len(), &mut 0);
         assert!(
             other >= 24 * N as u64,
             "estimated {other} bytes for a {}-byte record",

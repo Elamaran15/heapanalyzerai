@@ -75,7 +75,8 @@ export function summarize(t: ThreadInfo, a: Activity, mode: "plain" | "expert", 
     case "sleeping": return `Sleeping in ${at}`;
     case "running": return `Running ${at}`;
     case "jvm": return "JVM housekeeping threads, no application code";
-    case "unknown": return `Running ${where(t.frames[0])}`;
+    // No rule matched and HPROF records no thread state, so name the top frame without claiming one.
+    case "unknown": return `In ${where(t.frames[0])}`;
   }
 }
 

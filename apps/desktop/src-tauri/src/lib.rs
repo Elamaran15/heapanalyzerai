@@ -132,7 +132,8 @@ fn prepare(dump: &HeapDump, send: &dyn Fn(Progress), cancel: &AtomicBool) -> Cmd
         return Err(cancelled());
     }
     send(Progress::named("retention", 0, 1));
-    let _ = dump.build_retention(&|_, d, t| send(Progress::named("retention", d, t)));
+    let _ = dump
+        .build_retention_cancellable(&|_, d, t| send(Progress::named("retention", d, t)), cancel);
     if cancel.load(Ordering::Relaxed) {
         return Err(cancelled());
     }
