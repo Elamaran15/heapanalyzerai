@@ -54,13 +54,11 @@ pub fn build(dump: &HeapDump, card: &DumpCard) -> Summary {
     }
 }
 
-/// The settings that change what the summary holds; a cache saved under others is a miss.
-pub fn settings(dump: &HeapDump, mask_all: bool) -> Value {
-    json!({
-        "size_model": format!("{:?}", dump.size_model),
-        "app_packages": dump.app_packages_in_use(),
-        "mask_all": mask_all,
-    })
+/// The settings that change what the summary holds, known before the dump is opened: your packages (setting or
+/// sources; `None` means guessed from the dump) and masking. The size model follows the dump's header, which the
+/// stamp's hashes already cover.
+pub fn settings(app_packages: Option<&[String]>, mask_all: bool) -> Value {
+    json!({ "app_packages": app_packages, "mask_all": mask_all })
 }
 
 /// The `histogram` command's answer, from the summary: same filter, default and cap.
@@ -178,7 +176,10 @@ mod tests {
 
     #[test]
     fn settings_change_with_mask() {
-        let d = dump();
-        assert_ne!(settings(&d, true), settings(&d, false));
+        assert_ne!(settings(None, true), settings(None, false));
+        assert_ne!(
+            settings(Some(&["com.acme".into()]), false),
+            settings(None, false)
+        );
     }
 }

@@ -22,7 +22,7 @@ use privacy::workspace::{self, Workspace};
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use super::{AppState, Cmd, blocking, cached_workspace, current};
+use super::{AppState, Cmd, blocking, cached_workspace, current, live};
 
 const OFFLINE_NOTE: &str = "Offline mode is on — not checked.";
 const EXPIRED: &str = "The preview expired; open it again.";
@@ -629,7 +629,7 @@ pub async fn ai_preview(
         Some(Task::Chat) => Some(chat_question(question.as_deref())?),
         _ => None,
     };
-    let dump = current(&state)?;
+    let dump = live(&state).await?;
     let open0 = state.dump_path.lock().unwrap().clone();
     let (dump_path, ws) = dump_workspace(&state).await?;
     let conn =

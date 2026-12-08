@@ -144,6 +144,7 @@ The API (the roadmap's contract):
 | `open.rs` | `open()`: sniff → reuse lookup → extract or hash → RAM check → index → dump card |
 | `archive.rs` | Safe extraction of `.hprof.gz`, `.zip` and `.tar.gz` into `out_dir/dump.hprof`, with bomb limits |
 | `reuse.rs` | `workspaces/index.json`: (canonical path, size, mtime) → SHA-256, so a reopen skips hashing and extraction |
+| `sidecar.rs` | The analysis cache next to the dump: `<dump name>.heapai/` holds `stamp.json` (size, mtime, SHA-256 of the first and last MiB, settings) and `summary.json.gz` (what the screens show), so an unchanged dump reopens at once. Falls back to `workspaces/<stamp key>/heapai` when the dump's folder is read-only. It sits outside the workspace, so auto-purge does not reach it; only "Delete analysis" removes it |
 | `precheck.rs` | `RamInfo` and the `DumpCard` (size, IDs, JVM, estimated RAM need vs free RAM) |
 | `sources.rs` | App-wide ordered source list (`sources.json`) and materialised sources under `sources/<id>/` |
 | `git.rs` | Shallow git fetch over HTTPS only (gix), with the personal access token in the OS keychain |

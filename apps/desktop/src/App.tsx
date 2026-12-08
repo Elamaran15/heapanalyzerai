@@ -102,6 +102,7 @@ export default function App() {
 
   // A ref, not state: it must block a second open (drop, retry, StrictMode) before React re-renders.
   const opened = useRef(false);
+  const [background, setBackground] = useState<ProgressEvent | null>(null);
   async function openDumpAt(path: string) {
     if (opened.current) return;
     opened.current = true;
@@ -110,7 +111,12 @@ export default function App() {
     setOpening([]);
     setCard(null);
     try {
-      const r = await api.openDump(path, (p) => setOpening((o) => o && addProgress(o, p)));
+      const r = await api.openDump(path, (p) => {
+        // A reopen from the saved summary keeps reporting after it resolves: the full heap loads behind it.
+        if (p.stage === "background") return setBackground(p);
+        if (p.stage === "done") setBackground(null);
+        setOpening((o) => o && addProgress(o, p));
+      });
       setCard(await api.dumpCard());
       // Sources added in the Welcome panel (or restored at startup) are what the Code view reads.
       const rows = await api.listSources();
@@ -410,7 +416,7 @@ export default function App() {
           <ObjectInspector dump={report.summary.path} />
         </div>
       )}
-      <StatusBar items={status} />
+      <StatusBar items={status} background={background} />
       <CommandPalette dump={dump} onHit={openHit} />
       <SecureDeleteDialog onDeleted={() => setReport(null)} />
       <McpApproval />
