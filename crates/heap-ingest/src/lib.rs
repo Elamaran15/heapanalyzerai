@@ -4,6 +4,7 @@ pub mod git;
 mod open;
 pub mod precheck;
 pub mod reuse;
+pub mod sidecar;
 pub mod sources;
 
 pub use archive::source_archive::{SourceStats, extract_source};

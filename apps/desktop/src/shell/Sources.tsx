@@ -63,7 +63,7 @@ export function Sources() {
         </ol>
       )}
       {seen ? (
-        <Progress seen={seen} onCancel={() => api.cancelAnalysis()} />
+        <Progress seen={seen} onCancel={() => api.cancelSourceAdd()} />
       ) : (
         <div className="flex flex-wrap gap-2">
           <button className="btn" onClick={() => pick("folder")}><FolderOpen size={15} strokeWidth={1.75} aria-hidden="true" />Add folder</button>

@@ -262,7 +262,7 @@ export type AiConnection = Connection;
 
 /** Engine progress while a dump opens (binding §11 item 7). */
 export interface Progress {
-  stage: "checking" | "extracting" | "hashing" | "reading" | "indexing" | "threads" | "sizes" | "retention" | "detectors" | "done";
+  stage: "checking" | "extracting" | "hashing" | "reading" | "indexing" | "threads" | "sizes" | "retention" | "detectors" | "background" | "background_failed" | "done";
   done: number;
   total: number;
   early_signal?: { kind: "crash_site" | "biggest_class"; text: string };

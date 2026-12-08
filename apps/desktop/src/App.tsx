@@ -102,6 +102,9 @@ export default function App() {
 
   // A ref, not state: it must block a second open (drop, retry, StrictMode) before React re-renders.
   const opened = useRef(false);
+  const [background, setBackground] = useState<ProgressEvent | null>(null);
+  // Which open is current: an older open's late progress must not reach the status bar of a newer one.
+  const openSeq = useRef(0);
   async function openDumpAt(path: string) {
     if (opened.current) return;
     opened.current = true;
@@ -109,8 +112,16 @@ export default function App() {
     setBusy("Reading the heap dump…");
     setOpening([]);
     setCard(null);
+    setBackground(null);
+    const seq = ++openSeq.current;
     try {
-      const r = await api.openDump(path, (p) => setOpening((o) => o && addProgress(o, p)));
+      const r = await api.openDump(path, (p) => {
+        // A reopen from the saved summary keeps reporting after it resolves: the full heap loads behind it.
+        if (seq !== openSeq.current) return;
+        if (p.stage === "background" || p.stage === "background_failed") return setBackground(p);
+        if (p.stage === "done") setBackground(null);
+        setOpening((o) => o && addProgress(o, p));
+      });
       setCard(await api.dumpCard());
       // Sources added in the Welcome panel (or restored at startup) are what the Code view reads.
       const rows = await api.listSources();
@@ -154,6 +165,11 @@ export default function App() {
 
   // Open a dump passed on the command line ("Open with…"), and accept drag-and-drop.
   useEffect(() => {
+    // Saved sources load in the background at startup; an instant reopen can finish first, so show them when they land.
+    const restored = api.onSourcesRestored(async () => {
+      const rows = await api.listSources();
+      if (rows.length) setSources((s) => s ?? { root: rows[0].label, java_files: rows.reduce((n, r) => n + r.files, 0) });
+    });
     api.startupRequest().then(async (req) => {
       if (req.sources) await connectSourcesAt(req.sources);
       if (req.dump) await openDumpAt(req.dump);
@@ -164,6 +180,7 @@ export default function App() {
     });
     return () => {
       unlisten.then((f) => f());
+      restored.then((f) => f());
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -410,9 +427,14 @@ export default function App() {
           <ObjectInspector dump={report.summary.path} />
         </div>
       )}
-      <StatusBar items={status} />
+      <StatusBar items={status} background={background} />
       <CommandPalette dump={dump} onHit={openHit} />
-      <SecureDeleteDialog onDeleted={() => setReport(null)} />
+      <SecureDeleteDialog
+        onDeleted={() => {
+          setReport(null);
+          setBackground(null); // a background load stops with the delete; its last progress must not linger
+        }}
+      />
       <McpApproval />
     </div>
   );

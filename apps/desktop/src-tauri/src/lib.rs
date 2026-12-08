@@ -5,6 +5,7 @@
 //! threads so the window stays responsive.
 
 mod ai;
+mod cache;
 mod frame_detail;
 mod mcp_gate;
 mod source_set;
@@ -21,13 +22,10 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use heap_core::FindingReport;
-use heap_core::inspect::{FieldPage, HistogramPage, HistogramQuery, ObjectSummary};
+use heap_core::inspect::{FieldPage, HistogramQuery, ObjectSummary};
 use heap_core::search::{SearchHit, SearchQuery, rank};
-use heap_core::threads::{ThreadOverview, ThreadStack};
-use heap_core::{
-    DominatorPage, HeapDump, HistogramRow, Report, RetainedSize, RetentionPaths, ThreadInfo,
-};
+use heap_core::threads::ThreadStack;
+use heap_core::{HeapDump, HistogramRow, RetainedSize, RetentionPaths};
 use heap_ingest::git;
 use heap_ingest::precheck::{DumpCard, RamInfo};
 use heap_ingest::sources::{self as ingest_sources, Source, SourceSpec};
@@ -53,6 +51,14 @@ struct AppState {
     /// Cancel flag of the running source add; separate so opening a dump never kills a clone.
     clone_job: Mutex<Option<Arc<AtomicBool>>>,
     card: Mutex<Option<DumpCard>>,
+    /// After a reopen from the saved summary: what the screens show until the full heap is in.
+    summary: Mutex<Option<Arc<cache::Summary>>>,
+    /// Yields the full heap once the background open installs it; closed if that job is replaced or fails.
+    live: Mutex<Option<tokio::sync::watch::Receiver<Option<Arc<HeapDump>>>>>,
+    /// Held while the cache is written or removed, so a late write can never land after "Delete analysis".
+    cache_lock: Mutex<()>,
+    /// True while saved sources load at startup; a reopen waits for them, since they are part of the cache key.
+    restoring: (Mutex<bool>, std::sync::Condvar),
 }
 
 impl AppState {
@@ -63,6 +69,24 @@ impl AppState {
             old.store(true, Ordering::Relaxed);
         }
         flag
+    }
+
+    fn begin_restore(&self) {
+        *self.restoring.0.lock().unwrap() = true;
+    }
+
+    fn end_restore(&self) {
+        *self.restoring.0.lock().unwrap() = false;
+        self.restoring.1.notify_all();
+    }
+
+    /// Blocks until the startup sources restore is done; gives up after a minute rather than never opening.
+    fn wait_restored(&self) {
+        let busy = self.restoring.0.lock().unwrap();
+        let _ =
+            self.restoring
+                .1
+                .wait_timeout_while(busy, std::time::Duration::from_secs(60), |b| *b);
     }
 
     fn is_current(&self, job: &Arc<AtomicBool>) -> bool {
@@ -125,6 +149,19 @@ fn cancelled() -> String {
     })
 }
 
+/// The retention build reports five phases, each counting from zero; one 0-1000 scale keeps the bar moving forward.
+fn retention_permille(phase: heap_core::retention::Phase, done: u64, total: u64) -> u64 {
+    use heap_core::retention::Phase::*;
+    let (from, span) = match phase {
+        Edges => (0, 200),
+        Dfs => (200, 150),
+        Predecessors => (350, 150),
+        Dominators => (500, 350),
+        Sizes => (850, 150),
+    };
+    from + (span * done.min(total)).checked_div(total).unwrap_or(0)
+}
+
 /// Everything the story needs, before it shows: what each object keeps alive, then the leak detectors. A failed
 /// size build is not fatal: the views compute what they need later, as before.
 fn prepare(dump: &HeapDump, send: &dyn Fn(Progress), cancel: &AtomicBool) -> Cmd<()> {
@@ -132,8 +169,16 @@ fn prepare(dump: &HeapDump, send: &dyn Fn(Progress), cancel: &AtomicBool) -> Cmd
         return Err(cancelled());
     }
     send(Progress::named("retention", 0, 1));
-    let _ = dump
-        .build_retention_cancellable(&|_, d, t| send(Progress::named("retention", d, t)), cancel);
+    let _ = dump.build_retention_cancellable(
+        &|ph, d, t| {
+            send(Progress::named(
+                "retention",
+                retention_permille(ph, d, t),
+                1000,
+            ))
+        },
+        cancel,
+    );
     if cancel.load(Ordering::Relaxed) {
         return Err(cancelled());
     }
@@ -157,10 +202,245 @@ fn current(state: &AppState) -> Cmd<Arc<HeapDump>> {
         .ok_or_else(|| "No heap dump is open.".to_string())
 }
 
+/// The full heap: now if it is in, else once the background open after a cached reopen installs it.
+async fn live(state: &AppState) -> Cmd<Arc<HeapDump>> {
+    let none = || "No heap dump is open.".to_string();
+    if let Some(d) = state.dump.lock().unwrap().clone() {
+        return Ok(d);
+    }
+    let mut rx = state.live.lock().unwrap().clone().ok_or_else(none)?;
+    let got = rx.wait_for(|d| d.is_some()).await.map(|d| d.clone());
+    got.ok().flatten().ok_or_else(none)
+}
+
+/// The saved summary, while it stands in for a full heap that is still loading.
+fn summary_only(state: &AppState) -> Option<Arc<cache::Summary>> {
+    if state.dump.lock().unwrap().is_some() {
+        return None;
+    }
+    state.summary.lock().unwrap().clone()
+}
+
+fn json<T: Serialize>(t: T) -> Cmd<serde_json::Value> {
+    serde_json::to_value(t).map_err(|e| e.to_string())
+}
+
 async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Cmd<T> + Send + 'static) -> Cmd<T> {
     tauri::async_runtime::spawn_blocking(f)
         .await
         .map_err(|e| e.to_string())?
+}
+
+/// Where the cache goes when the dump's folder can't be written: `<root>/workspaces/<stamp key>/heapai`.
+fn cache_dir(path: &Path, stamp: &heap_ingest::sidecar::Stamp, ws_root: &Path) -> PathBuf {
+    let ws = ws_root
+        .join("workspaces")
+        .join(heap_ingest::sidecar::fallback_key(stamp));
+    heap_ingest::sidecar::dir_for(path, &ws)
+}
+
+/// Build and save what the screens show, keyed to the file the user opened (the archive for .gz/.zip).
+fn write_cache(
+    dump: &HeapDump,
+    card: &DumpCard,
+    path: &Path,
+    ws_root: &Path,
+    settings: serde_json::Value,
+) -> std::io::Result<()> {
+    let mut stamp = heap_ingest::sidecar::stamp_of(path, settings)?;
+    stamp.full_sha = card.sha256.clone();
+    let summary = serde_json::to_value(cache::build(dump, card))?;
+    heap_ingest::sidecar::write(&cache_dir(path, &stamp, ws_root), &stamp, &summary)
+}
+
+/// Best effort, off the open's path: a cache that can't be written only costs the next open its speed.
+/// Writes only while `job` is still the open session; delete and newer opens replace the job first.
+fn write_cache_if_current(
+    state: &AppState,
+    job: &Arc<AtomicBool>,
+    dump: &HeapDump,
+    card: &DumpCard,
+    path: &Path,
+    ws_root: &Path,
+    settings: serde_json::Value,
+) -> std::io::Result<()> {
+    let _held = state.cache_lock.lock().unwrap();
+    if !state.is_current(job) {
+        return Ok(());
+    }
+    write_cache(dump, card, path, ws_root, settings)
+}
+
+fn save_cache(
+    app: tauri::AppHandle,
+    job: Arc<AtomicBool>,
+    dump: Arc<HeapDump>,
+    card: DumpCard,
+    path: PathBuf,
+    settings: serde_json::Value,
+) {
+    std::thread::spawn(move || {
+        let state = app.state::<AppState>();
+        let root = workspace::root();
+        if let Err(e) = write_cache_if_current(&state, &job, &dump, &card, &path, &root, settings) {
+            eprintln!("analysis cache not saved: {e}");
+        }
+    });
+}
+
+/// The settings a saved summary must have been made under; known before the dump is opened.
+fn cache_settings(state: &AppState, root: &Path) -> serde_json::Value {
+    let set = state.sources.lock().unwrap().clone();
+    let s = load_settings(root);
+    let (pkgs, _) = effective_packages(&s.app_packages, set.as_deref());
+    cache::settings(pkgs.as_deref(), s.mask_all)
+}
+
+type LiveSender = tokio::sync::watch::Sender<Option<Arc<HeapDump>>>;
+
+/// A reopen of an unchanged dump: install its saved summary and return the saved report, or `None` on any miss.
+fn open_cached(
+    path: &Path,
+    state: &AppState,
+    job: &Arc<AtomicBool>,
+    root: &Path,
+) -> Option<(serde_json::Value, LiveSender)> {
+    state.wait_restored();
+    let stamp = heap_ingest::sidecar::stamp_of(path, cache_settings(state, root)).ok()?;
+    let raw = heap_ingest::sidecar::read(&cache_dir(path, &stamp, root), &stamp)?;
+    let summary: cache::Summary = serde_json::from_value(raw).ok()?;
+    let report = summary.report.clone();
+    let (tx, rx) = tokio::sync::watch::channel(None);
+    let current = state.job.lock().unwrap();
+    if !current.as_ref().is_some_and(|j| Arc::ptr_eq(j, job)) {
+        return None;
+    }
+    *state.dump.lock().unwrap() = None;
+    *state.card.lock().unwrap() = None;
+    *state.summary.lock().unwrap() = Some(Arc::new(summary));
+    *state.live.lock().unwrap() = Some(rx);
+    *state.dump_path.lock().unwrap() = Some(path.to_path_buf());
+    *state.ws.lock().unwrap() = None;
+    Some((report, tx))
+}
+
+/// The background open finished: swap the full heap in for the summary, unless a newer open replaced this job
+/// (then the dump is dropped, and dropping `tx` tells anyone waiting that it is not coming).
+fn install_live(
+    state: &AppState,
+    job: &Arc<AtomicBool>,
+    dump: HeapDump,
+    opened: Option<(DumpCard, Option<Workspace>)>,
+    tx: LiveSender,
+) {
+    dump.set_mask_all(load_settings(&workspace::root()).mask_all);
+    let dump = Arc::new(dump);
+    {
+        let current = state.job.lock().unwrap();
+        if !current.as_ref().is_some_and(|j| Arc::ptr_eq(j, job)) {
+            return;
+        }
+        *state.dump.lock().unwrap() = Some(dump.clone());
+        *state.summary.lock().unwrap() = None;
+        *state.live.lock().unwrap() = None;
+        if let Some((card, ws)) = opened {
+            *state.card.lock().unwrap() = Some(card);
+            *state.ws.lock().unwrap() = ws;
+        }
+        apply_app_packages(state);
+    }
+    let _ = tx.send(Some(dump));
+}
+
+/// The bar only moves forward: stages that report several phases restart their own counts.
+#[derive(Default)]
+struct Rising(std::sync::atomic::AtomicU64);
+
+impl Rising {
+    fn next(&self, pct: u64) -> u64 {
+        self.0.fetch_max(pct, Ordering::Relaxed).max(pct)
+    }
+}
+
+/// One percentage across the background open's stages, weighted by how long each takes on a large dump.
+fn background_pct(stage: &str, done: u64, total: u64) -> u64 {
+    let (from, span) = match stage {
+        "checking" => (0, 14),
+        "extracting" | "hashing" | "reading" => (14, 14),
+        "indexing" | "threads" | "sizes" => (28, 25),
+        "retention" => (53, 45),
+        _ => (98, 2),
+    };
+    from + (span * done.min(total)).checked_div(total).unwrap_or(0)
+}
+
+/// The full open behind a cached reopen, on its own thread, under the same cancel flag as the open.
+fn open_in_background(
+    app: tauri::AppHandle,
+    path: PathBuf,
+    cancel: Arc<AtomicBool>,
+    ch: tauri::ipc::Channel<Progress>,
+    tx: LiveSender,
+) {
+    std::thread::spawn(move || {
+        let state = app.state::<AppState>();
+        // A replaced job keeps running until its next cancel check; its progress must not reach the new session.
+        let rising = Rising::default();
+        let send = |p: Progress| {
+            if state.is_current(&cancel) {
+                let pct = rising.next(background_pct(p.stage, p.done, p.total));
+                let _ = ch.send(Progress::named("background", pct, 100));
+            }
+        };
+        let root = privacy::workspace::root();
+        let progress = |s, d, t| send(Progress::stage(s, d, t));
+        let opts = IngestOptions {
+            root: &root,
+            ram: RamInfo::current(),
+            limits: Limits::default(),
+            free_disk: heap_ingest::reuse::free_disk(&root),
+            progress: &progress,
+            cancel: &cancel,
+        };
+        let ok = match heap_ingest::open(&path, &opts) {
+            Ok(o) if prepare(&o.dump, &send, &cancel).is_ok() => {
+                install_live(&state, &cancel, o.dump, Some((o.card, o.workspace)), tx);
+                true
+            }
+            Ok(_) => false,
+            Err(e) => {
+                eprintln!("background open failed: {}", e.title);
+                false
+            }
+        };
+        // Failed while still current: the summary stays on screen, and the status bar says the rest won't come.
+        if state.is_current(&cancel) {
+            let stage = if ok { "done" } else { "background_failed" };
+            let _ = ch.send(Progress::named(stage, 1, 1));
+        }
+    });
+}
+
+/// The session ends (delete): stop any background open or cache write and drop what the screens were showing.
+fn forget_session(state: &AppState) {
+    state.begin_job();
+    *state.dump.lock().unwrap() = None;
+    *state.summary.lock().unwrap() = None;
+    *state.live.lock().unwrap() = None;
+}
+
+fn cancel_flag(slot: &Mutex<Option<Arc<AtomicBool>>>) {
+    if let Some(j) = slot.lock().unwrap().as_ref() {
+        j.store(true, Ordering::Relaxed);
+    }
+}
+
+/// Forget the saved summary in both places it can live.
+fn remove_cache(path: &Path, root: &Path) -> std::io::Result<()> {
+    let key = heap_ingest::sidecar::stamp_of(path, serde_json::Value::Null)
+        .map(|s| heap_ingest::sidecar::fallback_key(&s))
+        .unwrap_or_default();
+    heap_ingest::sidecar::remove(path, &root.join("workspaces").join(key))
 }
 
 #[tauri::command]
@@ -169,9 +449,19 @@ async fn open_dump(
     on_progress: tauri::ipc::Channel<Progress>,
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
-) -> Cmd<Report> {
+) -> Cmd<serde_json::Value> {
     let cancel = state.begin_job();
     let path = PathBuf::from(path);
+    let (a, p, flag) = (app.clone(), path.clone(), cancel.clone());
+    let hit = blocking(move || {
+        let state = a.state::<AppState>();
+        Ok(open_cached(&p, &state, &flag, &privacy::workspace::root()))
+    })
+    .await?;
+    if let Some((report, tx)) = hit {
+        open_in_background(app, path, cancel, on_progress, tx);
+        return Ok(report);
+    }
     let (flag, p, ch) = (cancel.clone(), path.clone(), on_progress.clone());
     let opened = blocking(move || {
         let root = privacy::workspace::root();
@@ -209,6 +499,7 @@ async fn open_dump(
         .text
     });
     dump.set_mask_all(load_settings(&workspace::root()).mask_all);
+    let dump_for_cache = dump.clone();
     // Re-check and write under the job lock so a stale job can never overwrite a newer one.
     {
         let job = state.job.lock().unwrap();
@@ -222,7 +513,17 @@ async fn open_dump(
         *state.dump.lock().unwrap() = Some(dump);
         *state.card.lock().unwrap() = Some(card.clone());
         *state.dump_path.lock().unwrap() = Some(path.clone());
+        *state.summary.lock().unwrap() = None;
+        *state.live.lock().unwrap() = None;
         apply_app_packages(&state);
+        save_cache(
+            app.clone(),
+            cancel.clone(),
+            dump_for_cache.clone(),
+            card.clone(),
+            path.clone(),
+            cache_settings(&state, &workspace::root()),
+        );
         // An archive's workspace is keyed by the extracted dump, not the archive file, so hashing
         // the path again would pick a different (empty) workspace for delete, reveal and export.
         *state.ws.lock().unwrap() = ingest_ws;
@@ -270,21 +571,26 @@ async fn open_dump(
             }
         });
     }
-    Ok(report)
+    json(report)
 }
 
 #[tauri::command]
 fn cancel_analysis(state: tauri::State<'_, AppState>) {
-    for slot in [&state.job, &state.clone_job] {
-        if let Some(j) = slot.lock().unwrap().as_ref() {
-            j.store(true, Ordering::Relaxed);
-        }
-    }
+    cancel_flag(&state.job);
+}
+
+/// Cancels a source add only: a heap still loading in the background keeps going.
+#[tauri::command]
+fn cancel_source_add(state: tauri::State<'_, AppState>) {
+    cancel_flag(&state.clone_job);
 }
 
 #[tauri::command]
-fn dump_card(state: tauri::State<'_, AppState>) -> Option<DumpCard> {
-    state.card.lock().unwrap().clone()
+fn dump_card(state: tauri::State<'_, AppState>) -> Option<serde_json::Value> {
+    if let Some(c) = state.card.lock().unwrap().as_ref() {
+        return serde_json::to_value(c).ok();
+    }
+    summary_only(&state).map(|s| s.card.clone())
 }
 
 #[tauri::command]
@@ -292,16 +598,17 @@ async fn histogram(
     filter: Option<String>,
     top: Option<usize>,
     state: tauri::State<'_, AppState>,
-) -> Cmd<Vec<HistogramRow>> {
-    let dump = current(&state)?;
+) -> Cmd<serde_json::Value> {
+    let dump = live(&state).await?;
     blocking(move || {
         let f = filter.unwrap_or_default().to_lowercase();
-        Ok(dump
-            .histogram()
-            .into_iter()
-            .filter(|r| f.is_empty() || r.class_name.to_lowercase().contains(&f))
-            .take(top.unwrap_or(500).min(5000))
-            .collect())
+        json(
+            dump.histogram()
+                .into_iter()
+                .filter(|r| f.is_empty() || r.class_name.to_lowercase().contains(&f))
+                .take(top.unwrap_or(500).min(5000))
+                .collect::<Vec<HistogramRow>>(),
+        )
     })
     .await
 }
@@ -310,12 +617,15 @@ async fn histogram(
 async fn histogram_page(
     q: HistogramQuery,
     state: tauri::State<'_, AppState>,
-) -> Cmd<HistogramPage> {
+) -> Cmd<serde_json::Value> {
     if q.limit > 1000 {
         return Err("limit is at most 1000.".into());
     }
-    let dump = current(&state)?;
-    blocking(move || Ok(dump.histogram_page(&q))).await
+    if let Some(page) = summary_only(&state).and_then(|s| cache::histogram_page_from(&s, &q)) {
+        return Ok(page);
+    }
+    let dump = live(&state).await?;
+    blocking(move || json(dump.histogram_page(&q))).await
 }
 
 #[tauri::command]
@@ -326,7 +636,7 @@ async fn object_summary(
     if ids.len() > 500 {
         return Err("at most 500 ids per call.".into());
     }
-    let dump = current(&state)?;
+    let dump = live(&state).await?;
     blocking(move || Ok(dump.object_summaries(&ids))).await
 }
 
@@ -337,7 +647,7 @@ async fn object_fields(
     limit: usize,
     state: tauri::State<'_, AppState>,
 ) -> Cmd<FieldPage> {
-    let dump = current(&state)?;
+    let dump = live(&state).await?;
     blocking(move || {
         dump.object_fields(id, offset, limit.min(500))
             .ok_or_else(|| format!("No object with id {id}."))
@@ -352,28 +662,38 @@ async fn object_entries(
     limit: usize,
     state: tauri::State<'_, AppState>,
 ) -> Cmd<Option<heap_core::collections::EntryPage>> {
-    let dump = current(&state)?;
+    let dump = live(&state).await?;
     blocking(move || Ok(dump.collection_page(id, offset, limit.min(500)))).await
 }
 
 #[tauri::command]
-async fn threads(state: tauri::State<'_, AppState>) -> Cmd<Vec<ThreadInfo>> {
-    let dump = current(&state)?;
-    blocking(move || Ok(dump.threads().to_vec())).await
+async fn threads(state: tauri::State<'_, AppState>) -> Cmd<serde_json::Value> {
+    if let Some(s) = summary_only(&state) {
+        return Ok(s.threads.clone());
+    }
+    let dump = live(&state).await?;
+    blocking(move || json(dump.threads())).await
 }
 
 #[tauri::command]
-async fn thread_overview(state: tauri::State<'_, AppState>) -> Cmd<Vec<ThreadOverview>> {
-    let dump = current(&state)?;
-    blocking(move || Ok(dump.thread_overview())).await
+async fn thread_overview(state: tauri::State<'_, AppState>) -> Cmd<serde_json::Value> {
+    if let Some(s) = summary_only(&state) {
+        return Ok(s.thread_overview.clone());
+    }
+    let dump = live(&state).await?;
+    blocking(move || json(dump.thread_overview())).await
 }
 
 #[tauri::command]
-async fn thread_stack(serial: u32, state: tauri::State<'_, AppState>) -> Cmd<ThreadStack> {
-    let dump = current(&state)?;
+async fn thread_stack(serial: u32, state: tauri::State<'_, AppState>) -> Cmd<serde_json::Value> {
+    if let Some(st) = summary_only(&state).and_then(|s| s.stacks.get(&serial).cloned()) {
+        return Ok(st);
+    }
+    let dump = live(&state).await?;
     blocking(move || {
         dump.thread_stack(serial)
             .ok_or_else(|| format!("No thread with serial {serial}."))
+            .and_then(json)
     })
     .await
 }
@@ -390,22 +710,37 @@ struct SerialStack {
 async fn thread_stacks(
     serials: Vec<u32>,
     state: tauri::State<'_, AppState>,
-) -> Cmd<Vec<SerialStack>> {
+) -> Cmd<serde_json::Value> {
     if serials.len() > 500 {
         return Err(format!(
             "Too many stacks requested at once ({}, at most 500).",
             serials.len()
         ));
     }
-    let dump = current(&state)?;
+    // From the summary only when it has every stack asked for; the rest of a huge dump's threads need the heap.
+    if let Some(s) =
+        summary_only(&state).filter(|s| serials.iter().all(|n| s.stacks.contains_key(n)))
+    {
+        let rows = serials.iter().map(|n| {
+            let mut v = s.stacks[n].clone();
+            if let Some(o) = v.as_object_mut() {
+                o.insert("serial".into(), (*n).into());
+            }
+            v
+        });
+        return Ok(serde_json::Value::Array(rows.collect()));
+    }
+    let dump = live(&state).await?;
     blocking(move || {
-        Ok(serials
-            .into_iter()
-            .filter_map(|serial| {
-                dump.thread_stack(serial)
-                    .map(|stack| SerialStack { serial, stack })
-            })
-            .collect())
+        json(
+            serials
+                .into_iter()
+                .filter_map(|serial| {
+                    dump.thread_stack(serial)
+                        .map(|stack| SerialStack { serial, stack })
+                })
+                .collect::<Vec<_>>(),
+        )
     })
     .await
 }
@@ -490,16 +825,21 @@ struct AppPackages {
 
 /// Reads only: the dump already holds the applied list; a guess is inferred once and cached by the engine.
 async fn app_packages_now(state: &AppState) -> Cmd<AppPackages> {
-    let (set, dump) = (
+    let (set, dump, summary) = (
         state.sources.lock().unwrap().clone(),
         state.dump.lock().unwrap().clone(),
+        summary_only(state),
     );
     blocking(move || {
         let (_, source) = effective_packages(
             &load_settings(&workspace::root()).app_packages,
             set.as_deref(),
         );
-        let packages = dump.map(|d| d.app_packages_in_use()).unwrap_or_default();
+        let packages = match (dump, summary) {
+            (Some(d), _) => d.app_packages_in_use(),
+            (None, Some(s)) => s.app_packages.clone(),
+            (None, None) => Vec::new(),
+        };
         Ok(AppPackages { packages, source })
     })
     .await
@@ -577,7 +917,7 @@ async fn frame_detail(
     frame: usize,
     state: tauri::State<'_, AppState>,
 ) -> Cmd<frame_detail::FrameDetail> {
-    let dump = current(&state)?;
+    let dump = live(&state).await?;
     let set = state.sources.lock().unwrap().clone();
     let path = state.dump_path.lock().unwrap().clone();
     blocking(move || {
@@ -604,7 +944,7 @@ async fn search(q: SearchQuery, state: tauri::State<'_, AppState>) -> Cmd<Vec<Se
     if q.limit > 200 {
         return Err("limit is at most 200.".into());
     }
-    let dump = current(&state)?;
+    let dump = live(&state).await?;
     let set = state.sources.lock().unwrap().clone();
     blocking(move || {
         let mut hits = dump.search(&q);
@@ -627,7 +967,7 @@ async fn list_source_files(
     q: SourceFilesQuery,
     state: tauri::State<'_, AppState>,
 ) -> Cmd<Vec<SourceTreeNode>> {
-    let dump = current(&state)?;
+    let dump = live(&state).await?;
     let Some(set) = state.sources.lock().unwrap().clone() else {
         return Ok(vec![]);
     };
@@ -664,7 +1004,7 @@ async fn source_annotations(
     path: String,
     state: tauri::State<'_, AppState>,
 ) -> Cmd<Vec<LineAnnotation>> {
-    let dump = current(&state)?;
+    let dump = live(&state).await?;
     let Some(set) = state.sources.lock().unwrap().clone() else {
         return Ok(vec![]);
     };
@@ -681,11 +1021,18 @@ async fn dominators(
     offset: usize,
     limit: usize,
     state: tauri::State<'_, AppState>,
-) -> Cmd<DominatorPage> {
-    let dump = current(&state)?;
+) -> Cmd<serde_json::Value> {
+    if parent.is_none()
+        && let Some(page) =
+            summary_only(&state).and_then(|s| cache::dominators_from(&s, offset, limit))
+    {
+        return Ok(page);
+    }
+    let dump = live(&state).await?;
     blocking(move || {
         dump.dominator_children(parent, offset, limit)
             .map_err(|e| e.to_string())
+            .and_then(json)
     })
     .await
 }
@@ -698,7 +1045,7 @@ async fn retained_sizes(
     if ids.len() > 500 {
         return Err("Too many objects requested at once.".into());
     }
-    let dump = current(&state)?;
+    let dump = live(&state).await?;
     blocking(move || dump.retained_sizes(&ids).map_err(|e| e.to_string())).await
 }
 
@@ -708,7 +1055,7 @@ async fn retention_paths(
     max_paths: usize,
     state: tauri::State<'_, AppState>,
 ) -> Cmd<RetentionPaths> {
-    let dump = current(&state)?;
+    let dump = live(&state).await?;
     blocking(move || {
         dump.retention_paths(object_id, max_paths)
             .map_err(|e| e.to_string())
@@ -720,7 +1067,7 @@ async fn retention_paths(
 /// Every class of your code on any thread's stack, with the file that holds it or why none does.
 #[tauri::command]
 async fn source_coverage(state: tauri::State<'_, AppState>) -> Cmd<Vec<source_set::Coverage>> {
-    let dump = current(&state)?;
+    let dump = live(&state).await?;
     let set = state.sources.lock().unwrap().clone();
     blocking(move || {
         let classes: std::collections::BTreeSet<String> = (dump.threads().iter())
@@ -746,9 +1093,17 @@ async fn source_coverage(state: tauri::State<'_, AppState>) -> Cmd<Vec<source_se
 }
 
 #[tauri::command]
-async fn findings(state: tauri::State<'_, AppState>) -> Cmd<FindingReport> {
-    let dump = current(&state)?;
-    blocking(move || Ok(dump.findings().clone())).await
+async fn findings_now(state: &AppState) -> Cmd<serde_json::Value> {
+    if let Some(s) = summary_only(state) {
+        return Ok(s.findings.clone());
+    }
+    let dump = live(state).await?;
+    blocking(move || json(dump.findings())).await
+}
+
+#[tauri::command]
+async fn findings(state: tauri::State<'_, AppState>) -> Cmd<serde_json::Value> {
+    findings_now(&state).await
 }
 
 /// The user's answer to an MCP session prompt; `scope: None` denies.
@@ -820,7 +1175,7 @@ async fn reveal_value(
     field: Option<String>,
     state: tauri::State<'_, AppState>,
 ) -> Cmd<String> {
-    let dump = current(&state)?;
+    let dump = live(&state).await?;
     let path = state.dump_path.lock().unwrap().clone();
     let (text, reasons) = dump
         .reveal(id, field.as_deref())
@@ -883,7 +1238,15 @@ async fn delete_analysis(state: tauri::State<'_, AppState>) -> Cmd<()> {
     // refuses to delete a mapped file, so unmap it first. Path and workspace stay for a retry.
     // shortcut: a command still holding the Arc keeps the map alive, so delete can fail once
     // while it finishes; good enough until a job lock serialises commands.
-    *state.dump.lock().unwrap() = None;
+    // Also stops a background open or cache write, so neither can bring the session back afterwards.
+    forget_session(&state);
+    if let Some(p) = state.dump_path.lock().unwrap().clone() {
+        let _held = state.cache_lock.lock().unwrap();
+        // The sidecar is best effort: it must never stand in the way of the secure delete below.
+        if let Err(e) = remove_cache(&p, &workspace::root()) {
+            eprintln!("analysis cache not removed: {e}");
+        }
+    }
     blocking(move || {
         secure_delete(&workspace::root(), &ws.key)
             .map(|_| ())
@@ -1107,7 +1470,7 @@ async fn export_preview(
     preset: Preset,
     state: tauri::State<'_, AppState>,
 ) -> Cmd<report::Rendered> {
-    let dump = current(&state)?;
+    let dump = live(&state).await?;
     let (cache, open) = (state.ws.clone(), state.dump_path.clone());
     blocking(move || {
         Ok(render_export(
@@ -1150,7 +1513,7 @@ async fn export_save(
     state: tauri::State<'_, AppState>,
 ) -> Cmd<Option<String>> {
     use tauri_plugin_dialog::DialogExt;
-    let dump = current(&state)?;
+    let dump = live(&state).await?;
     let dump_path = state.dump_path.lock().unwrap().clone();
     let dump_path = dump_path.ok_or_else(|| "No heap dump is open.".to_string())?;
     let (cache, open) = (state.ws.clone(), state.dump_path.clone());
@@ -1282,6 +1645,7 @@ pub fn run() {
             source_annotations,
             startup_request,
             cancel_analysis,
+            cancel_source_add,
             dump_card,
             reveal_value,
             privacy_status,
@@ -1337,7 +1701,17 @@ pub fn run() {
             });
             // Saved sources load in the background; a folder chosen meanwhile wins.
             let handle = app.handle().clone();
+            app.state::<AppState>().begin_restore();
             std::thread::spawn(move || {
+                // Ends the restore however this thread ends, so a reopen never waits on a panicked thread.
+                struct Done(tauri::AppHandle);
+                impl Drop for Done {
+                    fn drop(&mut self) {
+                        self.0.state::<AppState>().end_restore();
+                        let _ = tauri::Emitter::emit(&self.0, "sources-restored", ());
+                    }
+                }
+                let _done = Done(handle.clone());
                 let items: Items = ingest_sources::load(&workspace::root())
                     .into_iter()
                     .filter(|s| s.dir.is_dir())
@@ -1400,6 +1774,266 @@ mod tests {
         let dump2 = heap_core::HeapDump::open(&path).unwrap();
         assert!(prepare(&dump2, &|_| {}, &AtomicBool::new(true)).is_err());
         let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn full_open_writes_cache_and_mask_change_misses() {
+        use heap_core::retention::testdump::DumpBuilder;
+        use heap_ingest::sidecar;
+        let mut b = DumpBuilder::new(8);
+        b.class("java/lang/Object", 0, 0, &[], &[]);
+        let a = b.prim_array(8, 64);
+        b.root(0x01, a);
+        let root = std::env::temp_dir().join(format!("write-cache-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let p = root.join("app.hprof");
+        std::fs::write(&p, b.bytes()).unwrap();
+        let d = heap_core::HeapDump::open(&p).unwrap();
+        let card = heap_ingest::precheck::DumpCard {
+            file_name: "app.hprof".into(),
+            file_size: 1,
+            compressed_size: None,
+            format: "hprof".into(),
+            id_size: 8,
+            captured_at_ms: 0,
+            sha256: None,
+            pid: None,
+            jvm_version: None,
+            main_class: None,
+            ram: heap_ingest::precheck::RamVerdict::Fits { need: 1 },
+            warnings: vec![],
+        };
+        let st = AppState::default();
+        write_cache(
+            &d,
+            &card,
+            &p,
+            &root.join("ws"),
+            cache_settings(&st, &root.join("ws")),
+        )
+        .unwrap();
+        let dir = root.join("app.hprof.heapai");
+        assert!(dir.join("stamp.json").exists());
+        let plain = sidecar::stamp_of(&p, cache_settings(&st, &root.join("ws"))).unwrap();
+        let masked = sidecar::stamp_of(&p, cache::settings(None, true)).unwrap();
+        assert!(sidecar::read(&dir, &plain).is_some());
+        assert!(sidecar::read(&dir, &masked).is_none());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A small dump in its own folder, with a cache written for it; returns (folder, dump path).
+    fn cached_dump(name: &str) -> (PathBuf, PathBuf) {
+        use heap_core::retention::testdump::DumpBuilder;
+        let mut b = DumpBuilder::new(8);
+        b.class("java/lang/Object", 0, 0, &[], &[]);
+        let a = b.prim_array(8, 64);
+        b.root(0x01, a);
+        let root = std::env::temp_dir().join(format!("hit-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let p = root.join("app.hprof");
+        std::fs::write(&p, b.bytes()).unwrap();
+        let d = heap_core::HeapDump::open(&p).unwrap();
+        let st = AppState::default();
+        write_cache(&d, &test_card(), &p, &root, cache_settings(&st, &root)).unwrap();
+        (root, p)
+    }
+
+    fn test_card() -> DumpCard {
+        DumpCard {
+            file_name: "app.hprof".into(),
+            file_size: 1,
+            compressed_size: None,
+            format: "hprof".into(),
+            id_size: 8,
+            captured_at_ms: 0,
+            sha256: None,
+            pid: None,
+            jvm_version: None,
+            main_class: None,
+            ram: heap_ingest::precheck::RamVerdict::Fits { need: 1 },
+            warnings: vec![],
+        }
+    }
+
+    fn run<F: std::future::Future>(f: F) -> F::Output {
+        tauri::async_runtime::block_on(f)
+    }
+
+    #[test]
+    fn hit_serves_summary_then_swaps_in_live() {
+        let (root, p) = cached_dump("swap");
+        let st = AppState::default();
+        let job = st.begin_job();
+        let (report, tx) = open_cached(&p, &st, &job, &root).expect("a hit");
+        let live_dump = heap_core::HeapDump::open(&p).unwrap();
+        assert_eq!(report, serde_json::to_value(live_dump.report(25)).unwrap());
+        assert!(st.dump.lock().unwrap().is_none());
+        let f = run(findings_now(&st)).unwrap();
+        assert_eq!(f, serde_json::to_value(live_dump.findings()).unwrap());
+        install_live(&st, &job, live_dump, None, tx);
+        assert!(st.dump.lock().unwrap().is_some());
+        assert!(st.summary.lock().unwrap().is_none());
+        assert!(run(live(&st)).is_ok());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn newer_open_discards_background_result() {
+        let (root, p) = cached_dump("newer");
+        let st = AppState::default();
+        let job = st.begin_job();
+        let (_, tx) = open_cached(&p, &st, &job, &root).expect("a hit");
+        let _newer = st.begin_job();
+        install_live(&st, &job, heap_core::HeapDump::open(&p).unwrap(), None, tx);
+        assert!(
+            st.dump.lock().unwrap().is_none(),
+            "a stale job never installs its dump"
+        );
+        assert_eq!(
+            run(live(&st)).err().as_deref(),
+            Some("No heap dump is open.")
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn delete_during_background_load_never_brings_the_session_back() {
+        let (root, p) = cached_dump("del-bg");
+        let st = AppState::default();
+        let job = st.begin_job();
+        let (_, tx) = open_cached(&p, &st, &job, &root).expect("a hit");
+        forget_session(&st);
+        install_live(&st, &job, heap_core::HeapDump::open(&p).unwrap(), None, tx);
+        assert!(st.dump.lock().unwrap().is_none());
+        assert!(st.summary.lock().unwrap().is_none());
+        assert!(run(live(&st)).is_err());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_cache_write_after_delete_is_dropped() {
+        use heap_core::retention::testdump::DumpBuilder;
+        let mut b = DumpBuilder::new(8);
+        b.class("java/lang/Object", 0, 0, &[], &[]);
+        let root = std::env::temp_dir().join(format!("late-write-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let p = root.join("app.hprof");
+        std::fs::write(&p, b.bytes()).unwrap();
+        let d = heap_core::HeapDump::open(&p).unwrap();
+        let st = AppState::default();
+        let job = st.begin_job();
+        forget_session(&st);
+        write_cache_if_current(
+            &st,
+            &job,
+            &d,
+            &test_card(),
+            &p,
+            &root,
+            serde_json::Value::Null,
+        )
+        .unwrap();
+        assert!(!root.join("app.hprof.heapai").join("stamp.json").exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn cancelling_a_source_add_leaves_the_heap_load_running() {
+        let st = AppState::default();
+        let job = st.begin_job();
+        let clone = Arc::new(AtomicBool::new(false));
+        *st.clone_job.lock().unwrap() = Some(clone.clone());
+        cancel_flag(&st.clone_job);
+        assert!(clone.load(Ordering::Relaxed));
+        assert!(!job.load(Ordering::Relaxed));
+        cancel_flag(&st.job);
+        assert!(job.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn a_reopen_at_startup_waits_for_saved_sources_before_keying_the_cache() {
+        let (root, p) = cached_dump("startup");
+        // Written while sources were connected (the full open finished after the startup restore).
+        let with = AppState::default();
+        *with.sources.lock().unwrap() =
+            Some(Arc::new(source_set(&["src/main/java/com/acme/A.java"])));
+        let d = heap_core::HeapDump::open(&p).unwrap();
+        write_cache(&d, &test_card(), &p, &root, cache_settings(&with, &root)).unwrap();
+        // Reopened at startup: the restore is still running when the open starts.
+        let st = Arc::new(AppState::default());
+        st.begin_restore();
+        let job = st.begin_job();
+        let bg = st.clone();
+        let t = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            *bg.sources.lock().unwrap() =
+                Some(Arc::new(source_set(&["src/main/java/com/acme/A.java"])));
+            bg.end_restore();
+        });
+        assert!(open_cached(&p, &st, &job, &root).is_some());
+        t.join().unwrap();
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn retention_phases_share_one_scale() {
+        use heap_core::retention::Phase::*;
+        let order = [Edges, Dfs, Predecessors, Dominators, Sizes];
+        let mut last = 0;
+        for ph in order {
+            for (d, t) in [(0, 10), (5, 10), (10, 10)] {
+                let p = retention_permille(ph, d, t);
+                assert!(p >= last, "{ph:?} {d}/{t} went back to {p} from {last}");
+                last = p;
+            }
+        }
+        assert_eq!(last, 1000);
+    }
+
+    #[test]
+    fn background_progress_never_goes_back() {
+        let r = Rising::default();
+        assert_eq!(r.next(40), 40);
+        assert_eq!(r.next(97), 97);
+        assert_eq!(
+            r.next(53),
+            97,
+            "a phase that restarts its count does not move the bar back"
+        );
+        assert_eq!(r.next(99), 99);
+    }
+
+    #[test]
+    fn a_miss_or_a_mask_change_is_not_a_hit() {
+        let (root, p) = cached_dump("miss");
+        let st = AppState::default();
+        let job = st.begin_job();
+        let mut s = load_settings(&root);
+        s.mask_all = !s.mask_all;
+        privacy::settings::save(&root, &s).unwrap();
+        assert!(open_cached(&p, &st, &job, &root).is_none());
+        assert!(st.summary.lock().unwrap().is_none());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn delete_analysis_removes_sidecar() {
+        let (root, p) = cached_dump("delete");
+        assert!(root.join("app.hprof.heapai").exists());
+        remove_cache(&p, &root).unwrap();
+        assert!(!root.join("app.hprof.heapai").exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn background_progress_runs_once_from_0_to_100() {
+        assert_eq!(background_pct("checking", 0, 10), 0);
+        assert!(background_pct("reading", 10, 10) <= background_pct("indexing", 0, 10));
+        assert!(background_pct("indexing", 10, 10) <= background_pct("retention", 0, 10));
+        assert_eq!(background_pct("detectors", 1, 1), 100);
     }
 
     fn source_set(files: &[&str]) -> SourceSet {

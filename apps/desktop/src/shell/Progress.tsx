@@ -12,6 +12,8 @@ const LABEL: Record<ProgressEvent["stage"], string> = {
   sizes: "Sizing objects",
   retention: "Working out what each object keeps alive",
   detectors: "Running leak detectors",
+  background: "Loading the full heap",
+  background_failed: "Could not load the full heap",
   done: "Done",
 };
 
