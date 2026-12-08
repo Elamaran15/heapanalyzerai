@@ -22,7 +22,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use heap_core::inspect::{FieldPage, HistogramPage, HistogramQuery, ObjectSummary};
+use heap_core::inspect::{FieldPage, HistogramQuery, ObjectSummary};
 use heap_core::search::{SearchHit, SearchQuery, rank};
 use heap_core::threads::ThreadStack;
 use heap_core::{HeapDump, HistogramRow, RetainedSize, RetentionPaths};
@@ -55,6 +55,8 @@ struct AppState {
     summary: Mutex<Option<Arc<cache::Summary>>>,
     /// Yields the full heap once the background open installs it; closed if that job is replaced or fails.
     live: Mutex<Option<tokio::sync::watch::Receiver<Option<Arc<HeapDump>>>>>,
+    /// Held while the cache is written or removed, so a late write can never land after "Delete analysis".
+    cache_lock: Mutex<()>,
 }
 
 impl AppState {
@@ -210,9 +212,35 @@ fn write_cache(
 }
 
 /// Best effort, off the open's path: a cache that can't be written only costs the next open its speed.
-fn save_cache(dump: Arc<HeapDump>, card: DumpCard, path: PathBuf, settings: serde_json::Value) {
+/// Writes only while `job` is still the open session; delete and newer opens replace the job first.
+fn write_cache_if_current(
+    state: &AppState,
+    job: &Arc<AtomicBool>,
+    dump: &HeapDump,
+    card: &DumpCard,
+    path: &Path,
+    ws_root: &Path,
+    settings: serde_json::Value,
+) -> std::io::Result<()> {
+    let _held = state.cache_lock.lock().unwrap();
+    if !state.is_current(job) {
+        return Ok(());
+    }
+    write_cache(dump, card, path, ws_root, settings)
+}
+
+fn save_cache(
+    app: tauri::AppHandle,
+    job: Arc<AtomicBool>,
+    dump: Arc<HeapDump>,
+    card: DumpCard,
+    path: PathBuf,
+    settings: serde_json::Value,
+) {
     std::thread::spawn(move || {
-        if let Err(e) = write_cache(&dump, &card, &path, &workspace::root(), settings) {
+        let state = app.state::<AppState>();
+        let root = workspace::root();
+        if let Err(e) = write_cache_if_current(&state, &job, &dump, &card, &path, &root, settings) {
             eprintln!("analysis cache not saved: {e}");
         }
     });
@@ -302,9 +330,13 @@ fn open_in_background(
     tx: LiveSender,
 ) {
     std::thread::spawn(move || {
+        let state = app.state::<AppState>();
+        // A replaced job keeps running until its next cancel check; its progress must not reach the new session.
         let send = |p: Progress| {
-            let pct = background_pct(p.stage, p.done, p.total);
-            let _ = ch.send(Progress::named("background", pct, 100));
+            if state.is_current(&cancel) {
+                let pct = background_pct(p.stage, p.done, p.total);
+                let _ = ch.send(Progress::named("background", pct, 100));
+            }
         };
         let root = privacy::workspace::root();
         let progress = |s, d, t| send(Progress::stage(s, d, t));
@@ -316,18 +348,37 @@ fn open_in_background(
             progress: &progress,
             cancel: &cancel,
         };
-        let state = app.state::<AppState>();
-        match heap_ingest::open(&path, &opts) {
+        let ok = match heap_ingest::open(&path, &opts) {
             Ok(o) if prepare(&o.dump, &send, &cancel).is_ok() => {
                 install_live(&state, &cancel, o.dump, Some((o.card, o.workspace)), tx);
+                true
             }
-            Ok(_) => {}
-            Err(e) => eprintln!("background open failed: {}", e.title),
-        }
+            Ok(_) => false,
+            Err(e) => {
+                eprintln!("background open failed: {}", e.title);
+                false
+            }
+        };
+        // Failed while still current: the summary stays on screen, and the status bar says the rest won't come.
         if state.is_current(&cancel) {
-            let _ = ch.send(Progress::named("done", 1, 1));
+            let stage = if ok { "done" } else { "background_failed" };
+            let _ = ch.send(Progress::named(stage, 1, 1));
         }
     });
+}
+
+/// The session ends (delete): stop any background open or cache write and drop what the screens were showing.
+fn forget_session(state: &AppState) {
+    state.begin_job();
+    *state.dump.lock().unwrap() = None;
+    *state.summary.lock().unwrap() = None;
+    *state.live.lock().unwrap() = None;
+}
+
+fn cancel_flag(slot: &Mutex<Option<Arc<AtomicBool>>>) {
+    if let Some(j) = slot.lock().unwrap().as_ref() {
+        j.store(true, Ordering::Relaxed);
+    }
 }
 
 /// Forget the saved summary in both places it can live.
@@ -412,6 +463,8 @@ async fn open_dump(
         *state.live.lock().unwrap() = None;
         apply_app_packages(&state);
         save_cache(
+            app.clone(),
+            cancel.clone(),
             dump_for_cache.clone(),
             card.clone(),
             path.clone(),
@@ -469,11 +522,13 @@ async fn open_dump(
 
 #[tauri::command]
 fn cancel_analysis(state: tauri::State<'_, AppState>) {
-    for slot in [&state.job, &state.clone_job] {
-        if let Some(j) = slot.lock().unwrap().as_ref() {
-            j.store(true, Ordering::Relaxed);
-        }
-    }
+    cancel_flag(&state.job);
+}
+
+/// Cancels a source add only: a heap still loading in the background keeps going.
+#[tauri::command]
+fn cancel_source_add(state: tauri::State<'_, AppState>) {
+    cancel_flag(&state.clone_job);
 }
 
 #[tauri::command]
@@ -490,9 +545,6 @@ async fn histogram(
     top: Option<usize>,
     state: tauri::State<'_, AppState>,
 ) -> Cmd<serde_json::Value> {
-    if let Some(s) = summary_only(&state) {
-        return Ok(cache::histogram_from(&s, filter.as_deref(), top));
-    }
     let dump = live(&state).await?;
     blocking(move || {
         let f = filter.unwrap_or_default().to_lowercase();
@@ -511,12 +563,15 @@ async fn histogram(
 async fn histogram_page(
     q: HistogramQuery,
     state: tauri::State<'_, AppState>,
-) -> Cmd<HistogramPage> {
+) -> Cmd<serde_json::Value> {
     if q.limit > 1000 {
         return Err("limit is at most 1000.".into());
     }
+    if let Some(page) = summary_only(&state).and_then(|s| cache::histogram_page_from(&s, &q)) {
+        return Ok(page);
+    }
     let dump = live(&state).await?;
-    blocking(move || Ok(dump.histogram_page(&q))).await
+    blocking(move || json(dump.histogram_page(&q))).await
 }
 
 #[tauri::command]
@@ -1129,14 +1184,16 @@ async fn delete_analysis(state: tauri::State<'_, AppState>) -> Cmd<()> {
     // refuses to delete a mapped file, so unmap it first. Path and workspace stay for a retry.
     // shortcut: a command still holding the Arc keeps the map alive, so delete can fail once
     // while it finishes; good enough until a job lock serialises commands.
-    *state.dump.lock().unwrap() = None;
-    *state.summary.lock().unwrap() = None;
-    *state.live.lock().unwrap() = None;
-    let (sidecar_dump, sidecar_root) = (state.dump_path.lock().unwrap().clone(), workspace::root());
-    blocking(move || {
-        if let Some(p) = sidecar_dump {
-            remove_cache(&p, &sidecar_root).map_err(|e| e.to_string())?;
+    // Also stops a background open or cache write, so neither can bring the session back afterwards.
+    forget_session(&state);
+    if let Some(p) = state.dump_path.lock().unwrap().clone() {
+        let _held = state.cache_lock.lock().unwrap();
+        // The sidecar is best effort: it must never stand in the way of the secure delete below.
+        if let Err(e) = remove_cache(&p, &workspace::root()) {
+            eprintln!("analysis cache not removed: {e}");
         }
+    }
+    blocking(move || {
         secure_delete(&workspace::root(), &ws.key)
             .map(|_| ())
             .map_err(|e| e.to_string())
@@ -1534,6 +1591,7 @@ pub fn run() {
             source_annotations,
             startup_request,
             cancel_analysis,
+            cancel_source_add,
             dump_card,
             reveal_value,
             privacy_status,
@@ -1774,6 +1832,61 @@ mod tests {
             Some("No heap dump is open.")
         );
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn delete_during_background_load_never_brings_the_session_back() {
+        let (root, p) = cached_dump("del-bg");
+        let st = AppState::default();
+        let job = st.begin_job();
+        let (_, tx) = open_cached(&p, &st, &job, &root).expect("a hit");
+        forget_session(&st);
+        install_live(&st, &job, heap_core::HeapDump::open(&p).unwrap(), None, tx);
+        assert!(st.dump.lock().unwrap().is_none());
+        assert!(st.summary.lock().unwrap().is_none());
+        assert!(run(live(&st)).is_err());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_cache_write_after_delete_is_dropped() {
+        use heap_core::retention::testdump::DumpBuilder;
+        let mut b = DumpBuilder::new(8);
+        b.class("java/lang/Object", 0, 0, &[], &[]);
+        let root = std::env::temp_dir().join(format!("late-write-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let p = root.join("app.hprof");
+        std::fs::write(&p, b.bytes()).unwrap();
+        let d = heap_core::HeapDump::open(&p).unwrap();
+        let st = AppState::default();
+        let job = st.begin_job();
+        forget_session(&st);
+        write_cache_if_current(
+            &st,
+            &job,
+            &d,
+            &test_card(),
+            &p,
+            &root,
+            serde_json::Value::Null,
+        )
+        .unwrap();
+        assert!(!root.join("app.hprof.heapai").join("stamp.json").exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn cancelling_a_source_add_leaves_the_heap_load_running() {
+        let st = AppState::default();
+        let job = st.begin_job();
+        let clone = Arc::new(AtomicBool::new(false));
+        *st.clone_job.lock().unwrap() = Some(clone.clone());
+        cancel_flag(&st.clone_job);
+        assert!(clone.load(Ordering::Relaxed));
+        assert!(!job.load(Ordering::Relaxed));
+        cancel_flag(&st.job);
+        assert!(job.load(Ordering::Relaxed));
     }
 
     #[test]

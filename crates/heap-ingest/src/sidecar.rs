@@ -136,6 +136,10 @@ pub fn write(dir: &Path, stamp: &Stamp, summary: &serde_json::Value) -> io::Resu
 /// Forget the cache in both places it can live; a folder that is not there is fine.
 pub fn remove(dump: &Path, workspace_dir: &Path) -> io::Result<()> {
     for dir in [next_to(dump), workspace_dir.join("heapai")] {
+        // A file under that name is not ours (dir_for fell back to the workspace for it): leave it.
+        if !dir.is_dir() {
+            continue;
+        }
         match std::fs::remove_dir_all(&dir) {
             Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
             _ => {}

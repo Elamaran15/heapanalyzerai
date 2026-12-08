@@ -794,6 +794,8 @@ mockIPC(
           : { dump: report.summary.path, sources: mode === "nosources" ? null : "C:\\src\\shop-api" };
       case "open_dump":
         return openDump(p.onProgress);
+      case "cancel_source_add":
+        return;
       case "cancel_analysis":
         cancelled = true;
         return;

@@ -15,6 +15,7 @@ export function StatusBar({ items, background = null }: { items: StatusItem[]; b
         <span key={i.key}>{i.text}</span>
       ))}
       {pct != null && <span role="status">Loading the full heap in the background… {pct}%</span>}
+      {background?.stage === "background_failed" && <span role="status">Couldn't load the full heap. Reopen the dump to try again.</span>}
       <OfflineBadge />
       <span className="ml-auto">Nothing has left this computer</span>
     </footer>

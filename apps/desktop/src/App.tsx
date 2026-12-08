@@ -103,6 +103,8 @@ export default function App() {
   // A ref, not state: it must block a second open (drop, retry, StrictMode) before React re-renders.
   const opened = useRef(false);
   const [background, setBackground] = useState<ProgressEvent | null>(null);
+  // Which open is current: an older open's late progress must not reach the status bar of a newer one.
+  const openSeq = useRef(0);
   async function openDumpAt(path: string) {
     if (opened.current) return;
     opened.current = true;
@@ -110,10 +112,13 @@ export default function App() {
     setBusy("Reading the heap dump…");
     setOpening([]);
     setCard(null);
+    setBackground(null);
+    const seq = ++openSeq.current;
     try {
       const r = await api.openDump(path, (p) => {
         // A reopen from the saved summary keeps reporting after it resolves: the full heap loads behind it.
-        if (p.stage === "background") return setBackground(p);
+        if (seq !== openSeq.current) return;
+        if (p.stage === "background" || p.stage === "background_failed") return setBackground(p);
         if (p.stage === "done") setBackground(null);
         setOpening((o) => o && addProgress(o, p));
       });

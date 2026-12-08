@@ -19,3 +19,8 @@ test("shows the background load until the full heap is in", () => {
   rerender(bar({ stage: "done", done: 1, total: 1 }));
   expect(screen.queryByText(/Loading the full heap/)).toBeNull();
 });
+
+test("says so when the full heap could not be loaded", () => {
+  render(bar({ stage: "background_failed", done: 0, total: 1 }));
+  expect(screen.getByText("Couldn't load the full heap. Reopen the dump to try again.")).toBeTruthy();
+});

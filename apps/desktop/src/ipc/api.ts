@@ -28,6 +28,7 @@ export const api = {
   frameDetail: (serial: number, frame: number) => invoke<FrameDetail>("frame_detail", { serial, frame }),
   objectEntries: (id: number, offset: number, limit: number) => invoke<EntryPage | null>("object_entries", { id, offset, limit }),
   cancelAnalysis: () => invoke<void>("cancel_analysis"),
+  cancelSourceAdd: () => invoke<void>("cancel_source_add"),
   dumpCard: () => invoke<DumpCard | null>("dump_card"),
   revealValue: (id: number, field?: string) => invoke<string>("reveal_value", { id, field: field ?? null }),
   privacyStatus: () => invoke<PrivacySettings>("privacy_status"),

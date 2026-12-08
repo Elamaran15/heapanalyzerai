@@ -151,3 +151,12 @@ fn fallback_key_names_the_dump_not_its_path() {
         .unwrap();
     assert_ne!(sidecar::fallback_key(&stamp(&dump)), k);
 }
+
+#[test]
+fn remove_leaves_a_blocking_file_alone() {
+    let (root, dump, ws) = setup("remove-file");
+    let blocker = root.join("app.hprof.heapai");
+    fs::write(&blocker, b"someone else's file").unwrap();
+    sidecar::remove(&dump, &ws).unwrap();
+    assert!(blocker.is_file());
+}
