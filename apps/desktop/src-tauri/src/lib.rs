@@ -250,7 +250,23 @@ fn write_cache(
     let mut stamp = heap_ingest::sidecar::stamp_of(path, settings)?;
     stamp.full_sha = card.sha256.clone();
     let summary = serde_json::to_value(cache::build(dump, card))?;
-    heap_ingest::sidecar::write(&cache_dir(path, &stamp, ws_root), &stamp, &summary)
+    let dir = cache_dir(path, &stamp, ws_root);
+    // The whole analysis too, so a reopen is complete at once. Not for archives: the state points into the
+    // extracted file, not the one the user opened. Best effort: without it, a reopen falls back to the summary.
+    if dump.retention_ready() && dump.path() == path {
+        if let Err(e) = dump.save_state(&dir) {
+            eprintln!("full analysis not saved: {e}");
+        }
+    }
+    heap_ingest::sidecar::write(&dir, &stamp, &summary)
+}
+
+/// The whole saved analysis of an unchanged dump, if there is one; call after a summary hit.
+fn open_state_for(path: &Path, state: &AppState, root: &Path) -> Option<HeapDump> {
+    let stamp = heap_ingest::sidecar::stamp_of(path, cache_settings(state, root)).ok()?;
+    HeapDump::open_state(path, &cache_dir(path, &stamp, root))
+        .ok()
+        .flatten()
 }
 
 /// Best effort, off the open's path: a cache that can't be written only costs the next open its speed.
@@ -404,7 +420,13 @@ fn open_in_background(
         };
         let ok = match heap_ingest::open(&path, &opts) {
             Ok(o) if prepare(&o.dump, &send, &cancel).is_ok() => {
+                let card = o.card.clone();
                 install_live(&state, &cancel, o.dump, Some((o.card, o.workspace)), tx);
+                // The summary was there but the whole analysis wasn't (older cache, or it couldn't be saved).
+                if let Some(d) = state.dump.lock().unwrap().clone() {
+                    let settings = cache_settings(&state, &root);
+                    save_cache(app.clone(), cancel.clone(), d, card, path.clone(), settings);
+                }
                 true
             }
             Ok(_) => false,
@@ -459,7 +481,33 @@ async fn open_dump(
     })
     .await?;
     if let Some((report, tx)) = hit {
-        open_in_background(app, path, cancel, on_progress, tx);
+        let (a, p) = (app.clone(), path.clone());
+        let full = blocking(move || {
+            Ok(open_state_for(
+                &p,
+                &a.state::<AppState>(),
+                &privacy::workspace::root(),
+            ))
+        })
+        .await?;
+        let Some(dump) = full else {
+            open_in_background(app, path, cancel, on_progress, tx);
+            return Ok(report);
+        };
+        let card = state
+            .summary
+            .lock()
+            .unwrap()
+            .as_ref()
+            .and_then(|s| serde_json::from_value::<DumpCard>(s.card.clone()).ok());
+        install_live(&state, &cancel, dump, card.map(|c| (c, None)), tx);
+        // The detectors' results aren't saved; compute them off the open's path so Findings is ready soon.
+        if let Some(d) = state.dump.lock().unwrap().clone() {
+            std::thread::spawn(move || {
+                d.findings();
+            });
+        }
+        let _ = on_progress.send(Progress::named("done", 1, 1));
         return Ok(report);
     }
     let (flag, p, ch) = (cancel.clone(), path.clone(), on_progress.clone());
@@ -1875,6 +1923,41 @@ mod tests {
         assert!(st.dump.lock().unwrap().is_some());
         assert!(st.summary.lock().unwrap().is_none());
         assert!(run(live(&st)).is_ok());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn reopen_with_saved_state_is_complete_at_once() {
+        use heap_core::retention::testdump::DumpBuilder;
+        let mut b = DumpBuilder::new(8);
+        b.class("java/lang/Object", 0, 0, &[], &[]);
+        let a = b.prim_array(8, 64);
+        b.root(0x01, a);
+        let root = std::env::temp_dir().join(format!("state-hit-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let p = root.join("app.hprof");
+        std::fs::write(&p, b.bytes()).unwrap();
+        let d = heap_core::HeapDump::open(&p).unwrap();
+        d.build_retention(&|_, _, _| {}).unwrap();
+        let st = AppState::default();
+        write_cache(&d, &test_card(), &p, &root, cache_settings(&st, &root)).unwrap();
+        let job = st.begin_job();
+        assert!(open_cached(&p, &st, &job, &root).is_some());
+        let full = open_state_for(&p, &st, &root).expect("the saved state loads");
+        assert!(full.retention_ready());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn reopen_without_saved_state_falls_back() {
+        // A cache from before the whole analysis was saved: summary and stamp only.
+        let (root, p) = cached_dump("nostate");
+        std::fs::remove_dir_all(root.join("app.hprof.heapai").join("state")).unwrap();
+        let st = AppState::default();
+        let job = st.begin_job();
+        assert!(open_cached(&p, &st, &job, &root).is_some());
+        assert!(open_state_for(&p, &st, &root).is_none());
         let _ = std::fs::remove_dir_all(&root);
     }
 
