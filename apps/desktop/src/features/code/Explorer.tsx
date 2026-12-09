@@ -7,11 +7,11 @@ import { useSelection } from "../../state/selection";
 import { YourCode } from "./YourCode";
 import { SourceCoverage } from "./SourceCoverage";
 import { treeRows, type TreeKind } from "./treeRows";
+import { classOf } from "./classOf";
 
 const ICON = { module: Box, root: Folder, folder: Folder, package: Package, file: FileCode } satisfies Record<TreeKind, unknown>;
 
 // shortcut: Maven/Gradle layout only; upgrade when the engine reports class names.
-const classOf = (path: string) => path.replace(/^.*?src\/(main|test)\/java\//, "").replace(/\.java$/, "").replaceAll("/", ".");
 
 export function Explorer({ dump }: { dump: string }) {
   const [hotOnly, setHotOnly] = useState(true);
