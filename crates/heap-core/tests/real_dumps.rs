@@ -141,3 +141,32 @@ fn saved_state_reopens_with_the_same_retention() {
     assert_eq!(s(&d), s(&r));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+#[ignore = "needs HEAPAI_REAL_DUMP and HEAPAI_STATE_DIR"]
+fn time_thread_overview_after_state_load() {
+    let (Ok(p), Ok(dir)) = (
+        std::env::var("HEAPAI_REAL_DUMP"),
+        std::env::var("HEAPAI_STATE_DIR"),
+    ) else {
+        return;
+    };
+    let t = std::time::Instant::now();
+    let d = HeapDump::open_state(std::path::Path::new(&p), std::path::Path::new(&dir))
+        .unwrap()
+        .unwrap();
+    eprintln!("open_state {:?}", t.elapsed());
+    let t = std::time::Instant::now();
+    let n = d.threads().len();
+    eprintln!("threads ({n}) {:?}", t.elapsed());
+    let t = std::time::Instant::now();
+    let _ = d.waits();
+    eprintln!("waits {:?}", t.elapsed());
+    let ids: Vec<u64> = d.threads().iter().map(|t| t.object_id).collect();
+    let t = std::time::Instant::now();
+    let _ = d.retained_sizes(&ids);
+    eprintln!("retained_sizes {:?}", t.elapsed());
+    let t = std::time::Instant::now();
+    let _ = d.thread_overview();
+    eprintln!("thread_overview {:?}", t.elapsed());
+}

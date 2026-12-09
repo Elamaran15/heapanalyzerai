@@ -730,7 +730,14 @@ impl HeapDump {
 
     /// Replaces "your code" (from the user's setting or sources); `None` goes back to inferring it.
     pub fn set_app_packages(&self, pkgs: Option<Vec<String>>) {
-        *self.app_packages.write().unwrap_or_else(|e| e.into_inner()) = pkgs;
+        let mut cur = self.app_packages.write().unwrap_or_else(|e| e.into_inner());
+        if *cur != pkgs {
+            *cur = pkgs;
+            *self
+                .findings_cache
+                .write()
+                .unwrap_or_else(|e| e.into_inner()) = None;
+        }
     }
 
     /// The packages counted as your code right now: the app's list, or the inferred one.
@@ -1313,6 +1320,25 @@ mod tests {
         assert_eq!(d.app_packages_in_use(), ["org.other"]);
         d.set_app_packages(None);
         assert_eq!(origin(&d), Origin::App);
+    }
+
+    #[test]
+    fn a_new_your_code_list_recomputes_findings() {
+        use crate::retention::testdump::DumpBuilder;
+        let mut b = DumpBuilder::new(8);
+        b.class("java/lang/Object", 0, 0, &[], &[]);
+        let d = b.open();
+        let first = d.findings();
+        d.set_app_packages(None);
+        assert!(
+            std::sync::Arc::ptr_eq(&first, &d.findings()),
+            "the same list keeps them"
+        );
+        d.set_app_packages(Some(vec!["org.other".into()]));
+        assert!(
+            !std::sync::Arc::ptr_eq(&first, &d.findings()),
+            "a new list recomputes them"
+        );
     }
 
     fn fold_shape(fs: &[Frame]) -> Vec<(usize, usize, String)> {

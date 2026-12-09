@@ -25,7 +25,7 @@ use crate::retention::{ClassRetained, DomGraph, Graph, Sizes};
 use crate::size::SizeModel;
 
 /// Bump whenever a saved structure or the engine output it stands for changes.
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 
 // The arrays are written in memory order and read back as such.
 const _: () = assert!(cfg!(target_endian = "little"));
@@ -60,7 +60,8 @@ struct TablesOut<'a> {
     // Results computed after retention; saved so the screens that show them answer at once.
     threads: Option<&'a Vec<crate::ThreadInfo>>,
     histogram: Option<&'a Vec<crate::HistogramRow>>,
-    findings: Option<&'a crate::detect::FindingReport>,
+    findings: Option<std::sync::Arc<crate::detect::FindingReport>>,
+    waits: Option<&'a crate::blocking::Waits>,
 }
 
 #[derive(Deserialize)]
@@ -84,6 +85,7 @@ struct TablesIn {
     threads: Option<Vec<crate::ThreadInfo>>,
     histogram: Option<Vec<crate::HistogramRow>>,
     findings: Option<crate::detect::FindingReport>,
+    waits: Option<crate::blocking::Waits>,
 }
 
 fn io(e: std::io::Error) -> HeapError {
@@ -104,7 +106,7 @@ impl HeapDump {
         }
         let (_, dg, s) = self.retention_with(&|_, _, _| {}, &crate::retention::NEVER)?;
         // The results the screens show, so a reopen has them at once.
-        let _ = (self.threads(), self.findings());
+        let _ = (self.threads(), self.findings(), self.waits());
         self.histogram_cache.get_or_init(|| self.histogram());
         let at = dir.join("state");
         let _ = std::fs::remove_dir_all(&at);
@@ -150,7 +152,12 @@ impl HeapDump {
                 reachable_bytes: s.reachable_bytes,
                 threads: self.threads_cache.get(),
                 histogram: self.histogram_cache.get(),
-                findings: self.findings_cache.get(),
+                findings: self
+                    .findings_cache
+                    .read()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .clone(),
+                waits: self.waits_cache.get(),
             };
             let mut z = GzEncoder::new(
                 BufWriter::new(File::create(at.join("tables.json.gz"))?),
@@ -311,11 +318,16 @@ impl HeapDump {
         if let Some(v) = t.threads {
             let _ = d.threads_cache.set(v);
         }
+        if let Some(v) = t.waits {
+            let _ = d.waits_cache.set(v);
+        }
         if let Some(v) = t.histogram {
             let _ = d.histogram_cache.set(v);
         }
         if let Some(v) = t.findings {
-            let _ = d.findings_cache.set(v);
+            *d.findings_cache
+                .get_mut()
+                .unwrap_or_else(|e| e.into_inner()) = Some(std::sync::Arc::new(v));
         }
         Ok(Some(d))
     }
@@ -412,6 +424,10 @@ mod tests {
             .expect("state loads");
         assert!(r.retention_ready(), "retention comes with the state");
         assert!(
+            r.waits_cache.get().is_some(),
+            "lock waits come with the state"
+        );
+        assert!(
             r.threads_cache.get().is_some(),
             "threads come with the state"
         );
@@ -420,7 +436,7 @@ mod tests {
             "histogram comes with the state"
         );
         assert!(
-            r.findings_cache.get().is_some(),
+            r.findings_cache.read().unwrap().is_some(),
             "findings come with the state"
         );
         let mut a = json(d.summary());

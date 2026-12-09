@@ -68,7 +68,7 @@ pub struct HeapDump {
     pub(crate) histogram_sorts: std::sync::atomic::AtomicUsize,
     /// Per-line stack facts for the code view, computed once per size model (they carry object sizes).
     threads_cache: std::sync::OnceLock<Vec<ThreadInfo>>,
-    waits_cache: std::sync::OnceLock<blocking::Waits>,
+    pub(crate) waits_cache: std::sync::OnceLock<blocking::Waits>,
     pub(crate) line_facts_cache: std::sync::OnceLock<Vec<code::LineFact>>,
     /// Strings seen through a sensitive field: they stay masked when opened directly.
     pub(crate) sensitive_ids: std::sync::Mutex<std::collections::HashSet<u64>>,
@@ -80,7 +80,8 @@ pub struct HeapDump {
     retention_sizes: std::sync::OnceLock<std::result::Result<retention::Sizes, String>>,
     retention_ms: std::sync::atomic::AtomicU64,
     /// Detector results: they carry retained sizes, so they're per size model.
-    findings_cache: std::sync::OnceLock<detect::FindingReport>,
+    // Cleared when the "your code" list changes: some detectors read it.
+    pub(crate) findings_cache: std::sync::RwLock<Option<std::sync::Arc<detect::FindingReport>>>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -274,7 +275,10 @@ impl HeapDump {
         self.line_facts_cache = Default::default();
         self.threads_cache = Default::default();
         self.retention_sizes = Default::default();
-        self.findings_cache = Default::default();
+        *self
+            .findings_cache
+            .get_mut()
+            .unwrap_or_else(|e| e.into_inner()) = None;
         self.recompute_sizes();
     }
 

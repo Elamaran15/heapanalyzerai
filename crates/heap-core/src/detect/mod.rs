@@ -436,8 +436,21 @@ fn merge(ctx: &Ctx, findings: Vec<Finding>) -> Vec<Finding> {
 
 impl HeapDump {
     /// Every detector's findings, computed once per size model.
-    pub fn findings(&self) -> &FindingReport {
-        self.findings_cache.get_or_init(|| run(self, rules::ALL))
+    pub fn findings(&self) -> std::sync::Arc<FindingReport> {
+        if let Some(f) = self
+            .findings_cache
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+        {
+            return f.clone();
+        }
+        let f = std::sync::Arc::new(run(self, rules::ALL));
+        let mut c = self
+            .findings_cache
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
+        c.get_or_insert(f).clone()
     }
 }
 

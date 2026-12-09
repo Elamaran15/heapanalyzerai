@@ -422,9 +422,17 @@ async fn open_dump(
         let _ = on_progress.send(Progress::named("done", 1, 1));
         return Ok(report);
     }
-    let (flag, p, ch) = (cancel.clone(), path.clone(), on_progress.clone());
+    let (flag, p, ch, a) = (
+        cancel.clone(),
+        path.clone(),
+        on_progress.clone(),
+        app.clone(),
+    );
     let opened = blocking(move || {
         let root = privacy::workspace::root();
+        // Findings read the "your code" list, and are saved with the analysis: set it before they are computed.
+        let set = a.state::<AppState>().sources.lock().unwrap().clone();
+        let (pkgs, _) = effective_packages(&load_settings(&root).app_packages, set.as_deref());
         let progress = |s, d, t| {
             let _ = ch.send(Progress::stage(s, d, t));
         };
@@ -437,6 +445,7 @@ async fn open_dump(
             cancel: &flag,
         };
         let opened = heap_ingest::open(&p, &opts).map_err(|e| error_json(&e))?;
+        opened.dump.set_app_packages(pkgs);
         prepare(&opened.dump, &|p| drop(ch.send(p)), &flag)?;
         Ok(opened)
     })
@@ -931,7 +940,7 @@ async fn list_source_files(
         return Ok(vec![]);
     };
     blocking(move || {
-        let fields = cited_fields(dump.findings());
+        let fields = cited_fields(&dump.findings());
         Ok(set.tree(
             dump.line_facts(),
             &fields,
@@ -1405,7 +1414,7 @@ fn render_export(
     let findings = dump.findings();
     let values = match format {
         Format::Csv => dump.export_values(
-            &report::cited_objects(findings),
+            &report::cited_objects(&findings),
             report::masks_values(preset),
         ),
         _ => vec![],
@@ -1414,7 +1423,7 @@ fn render_export(
     let input = report::Input {
         summary: &summary,
         crash: crash.as_ref(),
-        findings,
+        findings: &findings,
         values: &values,
         mask_all: load_settings(&workspace::root()).mask_all,
         ai,
