@@ -8,6 +8,7 @@ import { usePrefs, type Mode, type StackOrder } from "../../state/prefs";
 import { buildRows, foldKeyOf, type Row } from "./rows";
 import { LocalsTable } from "./LocalsTable";
 import { Code2, Variable } from "lucide-react";
+import { Waiting } from "../../ui/Waiting";
 
 const simple = (c: string) => c.slice(c.lastIndexOf(".") + 1);
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -208,7 +209,7 @@ function FramePanel({ dump, serial, index, frame, mode, onOpenFile }: { dump: st
       <div className="th-frame-grid">
         <section className="th-frame-code" aria-label="Code where it stopped">
           <p className="th-frame-h"><Code2 size={14} aria-hidden="true" /> Code where it stopped</p>
-          {d.data?.code ? <CodeLines c={d.data.code} /> : d.data?.no_source ? <p className="muted th-nosrc">{d.data.no_source}</p> : d.isPending ? <p className="muted">Loading code…</p> : null}
+          {d.data?.code ? <CodeLines c={d.data.code} /> : d.data?.no_source ? <p className="muted th-nosrc">{d.data.no_source}</p> : d.isPending ? <p className="muted"><Waiting text="Loading code…" /></p> : null}
           <button className="btn btn-ghost th-openfile" onClick={onOpenFile}>Open file</button>
         </section>
         <section className="th-frame-values" aria-label="Values at that moment">

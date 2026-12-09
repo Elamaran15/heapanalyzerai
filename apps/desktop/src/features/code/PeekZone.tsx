@@ -7,6 +7,7 @@ import { inspect } from "../inspector/ObjectInspector";
 import { Masked } from "../../ui/Masked";
 import { useObjectPeek } from "../../ipc/queries";
 import type { LineAnnotation } from "../../ipc/types";
+import { Waiting } from "../../ui/Waiting";
 
 // shortcut: a panel under the editor, not a Monaco view zone; upgrade if the peek must sit inline at the line.
 export function PeekZone({ dump, annotation, onClose }: { dump: string; annotation: LineAnnotation; onClose: () => void }) {
@@ -50,7 +51,7 @@ export function PeekZone({ dump, annotation, onClose }: { dump: string; annotati
           </span>
           {f.bytes != null && <span>{bytes(f.bytes).replace(".0 ", " ")}</span>}
         </div>
-      )) ?? <div className="muted">{error ? "Could not load this object." : "Loading…"}</div>}
+      )) ?? <div className="muted">{error ? "Could not load this object." : <Waiting />}</div>}
       {why && <div role="status" className="muted mt-1">{visibleText(why).text}</div>}
     </section>
   );

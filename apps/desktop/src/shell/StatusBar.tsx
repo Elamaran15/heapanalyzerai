@@ -1,5 +1,6 @@
 import { OfflineBadge } from "../ui/OfflineBadge";
 import type { Progress } from "../ipc/types";
+import { backgroundPct } from "../state/background";
 
 export interface StatusItem {
   key: string;
@@ -8,7 +9,7 @@ export interface StatusItem {
 
 /** After a reopen from the saved summary, the full heap loads behind it; `background` is its latest progress. */
 export function StatusBar({ items, background = null }: { items: StatusItem[]; background?: Progress | null }) {
-  const pct = background?.stage === "background" && background.total > 0 ? Math.min(100, Math.round((background.done / background.total) * 100)) : null;
+  const pct = backgroundPct(background);
   return (
     <footer className="shell-status">
       {items.map((i) => (
