@@ -170,3 +170,25 @@ fn time_thread_overview_after_state_load() {
     let _ = d.thread_overview();
     eprintln!("thread_overview {:?}", t.elapsed());
 }
+
+#[test]
+#[ignore = "needs HEAPAI_REAL_DUMP and HEAPAI_STATE_DIR"]
+fn saved_findings_match_a_fresh_run() {
+    let (Ok(p), Ok(dir)) = (std::env::var("HEAPAI_REAL_DUMP"), std::env::var("HEAPAI_STATE_DIR")) else { return };
+    let d = HeapDump::open_state(std::path::Path::new(&p), std::path::Path::new(&dir)).unwrap().unwrap();
+    let pkgs = Some(d.app_packages_in_use());
+    eprintln!("your code: {pkgs:?}");
+    let ids = |r: &heap_core::detect::FindingReport| {
+        let mut v: Vec<String> = r.findings.iter().map(|f| format!("{:?} {}", f.severity, f.id)).collect();
+        v.sort();
+        v
+    };
+    let saved = ids(&d.findings());
+    d.set_app_packages(Some(vec!["x.force.recompute".into()]));
+    d.set_app_packages(pkgs);
+    let fresh = ids(&d.findings());
+    eprintln!("saved {} fresh {}", saved.len(), fresh.len());
+    for f in &fresh { if !saved.contains(f) { eprintln!("only fresh: {f}") } }
+    for f in &saved { if !fresh.contains(f) { eprintln!("only saved: {f}") } }
+    assert_eq!(saved, fresh);
+}
