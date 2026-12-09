@@ -261,6 +261,12 @@ fn write_cache(
     heap_ingest::sidecar::write(&dir, &stamp, &summary)
 }
 
+/// The dump's workspace from the path index the full open keeps, so a reopen never hashes the whole dump to find it.
+fn known_workspace(path: &Path, root: &Path) -> Option<Workspace> {
+    let sha = heap_ingest::reuse::lookup(root, path)?;
+    Workspace::open(root, &sha).ok()
+}
+
 /// The whole saved analysis of an unchanged dump, if there is one; call after a summary hit.
 fn open_state_for(path: &Path, state: &AppState, root: &Path) -> Option<HeapDump> {
     let stamp = heap_ingest::sidecar::stamp_of(path, cache_settings(state, root)).ok()?;
@@ -418,7 +424,8 @@ async fn open_dump(
             .unwrap()
             .as_ref()
             .and_then(|s| serde_json::from_value::<DumpCard>(s.card.clone()).ok());
-        install_live(&state, &cancel, dump, card.map(|c| (c, None)), tx);
+        let ws = known_workspace(&path, &privacy::workspace::root());
+        install_live(&state, &cancel, dump, card.map(|c| (c, ws)), tx);
         let _ = on_progress.send(Progress::named("done", 1, 1));
         return Ok(report);
     }
@@ -1867,6 +1874,10 @@ mod tests {
         assert!(open_cached(&p, &st, &job, &root).is_some());
         let full = open_state_for(&p, &st, &root).expect("the saved state loads");
         assert!(full.retention_ready());
+        // The workspace (AI analysis, chat) comes from the path index, not from hashing the whole dump again.
+        let sha = "ab".repeat(32);
+        heap_ingest::reuse::remember(&root, &p, &sha).unwrap();
+        assert_eq!(known_workspace(&p, &root).map(|w| w.key), Some(sha));
         let _ = std::fs::remove_dir_all(&root);
     }
 
