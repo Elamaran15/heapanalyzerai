@@ -253,10 +253,11 @@ fn write_cache(
     let dir = cache_dir(path, &stamp, ws_root);
     // The whole analysis too, so a reopen is complete at once. Not for archives: the state points into the
     // extracted file, not the one the user opened. Best effort: without it, a reopen falls back to the summary.
-    if dump.retention_ready() && dump.path() == path {
-        if let Err(e) = dump.save_state(&dir) {
-            eprintln!("full analysis not saved: {e}");
-        }
+    if dump.retention_ready()
+        && dump.path() == path
+        && let Err(e) = dump.save_state(&dir)
+    {
+        eprintln!("full analysis not saved: {e}");
     }
     heap_ingest::sidecar::write(&dir, &stamp, &summary)
 }

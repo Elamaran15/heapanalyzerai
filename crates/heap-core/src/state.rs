@@ -538,7 +538,8 @@ mod tests {
     fn damaged_state_is_ignored() {
         let d = sample();
         d.build_retention(&|_, _, _| {}).unwrap();
-        let damages: [(&str, fn(&Path)); 5] = [
+        type Damage = (&'static str, fn(&Path));
+        let damages: [Damage; 5] = [
             ("trunc", |s| {
                 let f = s.join("state").join("retained.bin");
                 let n = std::fs::metadata(&f).unwrap().len();
