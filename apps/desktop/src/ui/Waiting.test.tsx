@@ -21,3 +21,11 @@ test("a plain load says Loading…", () => {
   render(<Waiting />);
   expect(screen.getByText("Loading…")).toBeTruthy();
 });
+
+test("keeps the screen's own wording when no background load is running", () => {
+  const { rerender } = render(<Waiting text="Tracing paths to GC roots…" />);
+  expect(screen.getByText("Tracing paths to GC roots…")).toBeTruthy();
+  act(() => useBackgroundLoad.getState().set({ stage: "background", done: 1, total: 2 }));
+  rerender(<Waiting text="Tracing paths to GC roots…" />);
+  expect(screen.getByText("This needs the full heap, which is still loading (50%).")).toBeTruthy();
+});

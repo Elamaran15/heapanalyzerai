@@ -4,6 +4,7 @@ import { visibleText } from "../../ipc/escape";
 import { useRetainedSizes, useRetentionPaths } from "../../ipc/queries";
 import { explainHop, layoutGraph, mergePaths, NODE_H, nodeWidth, simple, type REdge, type RNode } from "./model";
 import { RetentionTable } from "./RetentionTable";
+import { Waiting } from "../../ui/Waiting";
 
 const PAD = 12;
 
@@ -19,7 +20,7 @@ export function Retention({ dump, objectId }: { dump: string; objectId: number }
   const sizes = useMemo(() => new Map((sz.data ?? []).map((s) => [s.id, s.retained_bytes])), [sz.data]);
 
   if (q.isError) return <p role="alert">Could not trace this object: {visibleText(String(q.error)).text}</p>;
-  if (!q.data || !g) return <p className="muted" role="status">Tracing paths to GC roots…</p>;
+  if (!q.data || !g) return <p className="muted" role="status"><Waiting text="Tracing paths to GC roots…" /></p>;
   const { paths, weak_only, truncated } = q.data;
   const byId = new Map(g.nodes.map((n) => [n.id, n]));
   const node = sel != null ? byId.get(sel) : undefined;

@@ -5,6 +5,7 @@ import { visibleText } from "../../ipc/escape";
 import type { ExportFormat, ExportPreset } from "../../ipc/types";
 import { REASON_LABEL } from "../../ui/Masked";
 import "./reports.css";
+import { Waiting } from "../../ui/Waiting";
 
 const FORMATS: [ExportFormat, string][] = [
   ["html", "HTML report"],
@@ -76,7 +77,7 @@ export function ExportDialog({ dump, open, onClose }: { dump: string; open: bool
       {q.isError ? (
         <p role="alert">Could not build the export: {visibleText(String(q.error)).text}</p>
       ) : !p ? (
-        <p className="muted" role="status">Building the preview…</p>
+        <p className="muted" role="status"><Waiting text="Building the preview…" /></p>
       ) : (
         <>
           <p role="status">
