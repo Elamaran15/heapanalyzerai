@@ -7,7 +7,7 @@
 [![CI](https://github.com/Elamaran15/heapanalyzerai/actions/workflows/ci.yml/badge.svg)](https://github.com/Elamaran15/heapanalyzerai/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Elamaran15/heapanalyzerai?include_prereleases)](https://github.com/Elamaran15/heapanalyzerai/releases)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
-![Platform](https://img.shields.io/badge/desktop-Windows-informational)
+![Platform](https://img.shields.io/badge/desktop-Windows%20%7C%20macOS-informational)
 ![Engine](https://img.shields.io/badge/engine-Rust-orange)
 
 [Download](#install) · [Quick start](#quick-start) · [Features](#features) · [Build from source](#build-from-source) · [User guide](docs/USER-GUIDE.md) · [Contributing](CONTRIBUTING.md)
@@ -86,10 +86,36 @@ workflow from the tagged commit. With the [GitHub CLI](https://cli.github.com/):
 gh attestation verify .\heapai.exe -R Elamaran15/heapanalyzerai
 ```
 
-### CLI only (Windows, Linux)
+### Desktop app (macOS)
 
-Download `heapai.exe` from a release, or build it with Rust (CI tests it on Linux and Windows; macOS should work but is
-not tested yet):
+Releases after v0.1.0 include a universal `.dmg` that runs on Apple Silicon and Intel Macs (macOS 10.15 or later).
+
+1. Download `Heap-Analyzer.AI_<version>_universal.dmg` from the [latest release](https://github.com/Elamaran15/heapanalyzerai/releases/latest).
+2. Open it and drag **Heap-Analyzer AI** to Applications.
+3. The app is not signed or notarized by Apple yet, so Gatekeeper blocks the first launch. Allow it once:
+   - macOS 15 or later: open the app, then choose **System Settings → Privacy & Security → Open Anyway**.
+   - macOS 14 or earlier: right-click the app in Applications, choose **Open**, then **Open** again.
+   - Or, from a terminal: `xattr -dr com.apple.quarantine "/Applications/Heap-Analyzer AI.app"`
+
+Before you allow it, check the download against `SHA256SUMS.txt` from the same release:
+
+```bash
+shasum -a 256 Heap-Analyzer.AI_*_universal.dmg
+gh attestation verify Heap-Analyzer.AI_*_universal.dmg -R Elamaran15/heapanalyzerai
+```
+
+The release also has the CLI for each architecture: `heapai-macos-arm64` (Apple Silicon) and `heapai-macos-x64` (Intel).
+A browser download is quarantined and not executable, so after checking its checksum:
+
+```bash
+chmod +x heapai-macos-arm64 && xattr -d com.apple.quarantine heapai-macos-arm64
+./heapai-macos-arm64 analyze app.hprof
+```
+
+### CLI only (Windows, macOS, Linux)
+
+Download `heapai.exe` or `heapai-macos-*` from a release, or build it with Rust (CI tests it on Linux, Windows and
+macOS):
 
 ```bash
 cargo install --git https://github.com/Elamaran15/heapanalyzerai heapai
@@ -113,6 +139,11 @@ Compressed dumps (`.hprof.gz`, `.zip`, `.tar.gz`) open directly.
 
 ```powershell
 heap-analyzer-ai.exe C:\dumps\app.hprof --sources C:\code\my-service
+```
+
+```bash
+# macOS
+open -a "Heap-Analyzer AI" --args ~/dumps/app.hprof --sources ~/code/my-service
 ```
 
 `--sources` is optional; it links frames and classes to your code. You can also add or change source folders in the app.
@@ -151,6 +182,7 @@ Found a vulnerability? Please report it privately; see [SECURITY.md](SECURITY.md
 | [Node.js](https://nodejs.org) | 24.x | desktop UI |
 | [pnpm](https://pnpm.io) | 12.15.0 (`npm i -g pnpm@12.15.0`) | desktop UI |
 | MSVC build tools + WebView2 | Windows only | desktop app |
+| Xcode Command Line Tools (`xcode-select --install`) | macOS only | desktop app, CLI |
 
 ```bash
 git clone https://github.com/Elamaran15/heapanalyzerai.git
@@ -164,7 +196,8 @@ cargo build --release -p heapai
 cd apps/desktop
 pnpm install
 pnpm tauri dev                 # run it with hot reload
-pnpm tauri build               # Windows installer in target/release/bundle/nsis/
+pnpm tauri build               # Windows: installer in target/release/bundle/nsis/
+                               # macOS: .app and .dmg in target/release/bundle/macos/ and dmg/
 pnpm tauri build --no-bundle   # just the exe, UI embedded
 ```
 

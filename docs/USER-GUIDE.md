@@ -22,7 +22,7 @@ The desktop app must be **running** for the MCP server to work, because you appr
 
 ## 2. Install or start the desktop app
 
-### 2.1 As a user (installer)
+### 2.1 As a user (installer, Windows)
 
 1. Download the installer from a release (§2.5), or build it yourself: `target/release/bundle/nsis/Heap-Analyzer AI_0.1.0_x64-setup.exe` (in the repository root). It is produced by `pnpm tauri build`; see §2.3.
 2. Run it and start **Heap-Analyzer AI** from the Start menu.
@@ -34,9 +34,24 @@ You can also open a dump straight from Explorer with **Open with → Heap-Analyz
 heap-analyzer-ai.exe C:\dumps\app.hprof --sources C:\code\my-service
 ```
 
+### 2.1a As a user (macOS)
+
+1. Download `Heap-Analyzer.AI_<version>_universal.dmg` from a release (§2.5). It runs on Apple Silicon and Intel Macs with macOS 10.15 or later. To build it yourself, `pnpm tauri build` on a Mac puts it in `target/release/bundle/dmg/`.
+2. Open the `.dmg` and drag **Heap-Analyzer AI** to Applications.
+3. The app is not signed or notarized by Apple yet, so Gatekeeper blocks the first launch. Allow it once:
+   - macOS 15 or later: open the app, then choose **System Settings → Privacy & Security → Open Anyway**;
+   - macOS 14 or earlier: right-click the app, choose **Open**, then **Open** again;
+   - or from a terminal: `xattr -dr com.apple.quarantine "/Applications/Heap-Analyzer AI.app"`.
+
+To open a dump from a terminal:
+
+```bash
+open -a "Heap-Analyzer AI" --args ~/dumps/app.hprof --sources ~/code/my-service
+```
+
 ### 2.2 As a developer (from the source tree)
 
-One-time setup: Rust stable, Node 24, pnpm 12, and the MSVC build tools. Then:
+One-time setup: Rust stable, Node 24, pnpm 12, and the MSVC build tools (Windows) or the Xcode Command Line Tools (macOS, `xcode-select --install`). Then:
 
 ```bash
 cd apps/desktop
@@ -62,7 +77,7 @@ cd apps/desktop
 pnpm tauri build
 ```
 
-That builds the NSIS installer. Use `pnpm tauri build --no-bundle` for just the exe, with the UI embedded.
+That builds the NSIS installer on Windows, or the `.app` and `.dmg` on macOS (`target/release/bundle/macos/` and `dmg/`). Use `pnpm tauri build --no-bundle` for just the exe, with the UI embedded.
 
 > Never build the app with plain `cargo build --release`. That exe would try to load the UI from a dev server and show "can't reach this page". A build guard stops it.
 
@@ -95,6 +110,8 @@ Each version tag (`v*`) is built by CI and attached to the repository's **Releas
 | `Heap-Analyzer AI_<version>_x64-setup.exe` | The installer (§2.1) |
 | `heap-analyzer-ai.exe` | The desktop app as a single portable exe. No install: run it from any folder |
 | `heapai.exe` | The CLI and MCP server (§8, §9) |
+| `Heap-Analyzer.AI_<version>_universal.dmg` | The macOS app, for Apple Silicon and Intel (§2.1a). Releases after v0.1.0 |
+| `heapai-macos-arm64`, `heapai-macos-x64` | The CLI and MCP server for Apple Silicon and Intel Macs |
 | `SHA256SUMS.txt` | Checksums for the files above |
 
 Check a download against `SHA256SUMS.txt` before running it:
@@ -103,8 +120,13 @@ Check a download against `SHA256SUMS.txt` before running it:
 Get-FileHash .\heap-analyzer-ai.exe -Algorithm SHA256
 ```
 
+```bash
+shasum -a 256 Heap-Analyzer.AI_*_universal.dmg   # macOS
+```
+
 - **WebView2.** The portable exe needs the WebView2 runtime. Windows 11 has it; on older machines install it, or use the installer, which downloads it when missing.
 - **SmartScreen.** The builds are not code-signed yet, so Windows may say "Windows protected your PC". If the checksum matches, choose **More info → Run anyway**.
+- **Gatekeeper (macOS).** The app and CLI are not signed or notarized by Apple. Allow the app once as in §2.1a. A CLI downloaded in a browser is quarantined and not executable: `chmod +x heapai-macos-arm64 && xattr -d com.apple.quarantine heapai-macos-arm64`.
 - **Company policy.** Managed laptops often block unsigned exes (AppLocker, WDAC, antivirus). Ask your IT team to allow it; don't try to work around the policy.
 
 ---
@@ -150,7 +172,7 @@ On the welcome screen's **Sources** panel:
 | Button | Use it for |
 |---|---|
 | **Add folder** | A local checkout |
-| **Add git repository** | An HTTPS URL plus a branch, tag or commit. Private repositories need a personal access token, which is stored in the Windows credential store, never in a file. Offline mode must be off |
+| **Add git repository** | An HTTPS URL plus a branch, tag or commit. Private repositories need a personal access token, which is stored in the system credential store (Windows Credential Manager or the macOS Keychain), never in a file. Offline mode must be off |
 | **Add archive** | A `.zip` or `.tar.gz` of the sources |
 
 When several sources are added, the **order is the priority**: for each class, the first source that has it wins. Reorder or remove sources at any time. The list is remembered for every dump you open.
@@ -230,7 +252,7 @@ HTML reports are self-contained. They have no scripts and load nothing from the 
 | **Delete analysis** | Ctrl+K → "Delete this analysis securely…" wipes everything the app stored for this dump |
 | **Auto-clean** | Analyses older than 30 days are removed automatically |
 
-The app's own data lives in `%LOCALAPPDATA%\HeapAnalyzerAI`. The dump file itself is never copied unless it was an archive.
+The app's own data lives in `%LOCALAPPDATA%\HeapAnalyzerAI` on Windows and `~/Library/Application Support/HeapAnalyzerAI` on macOS. The dump file itself is never copied unless it was an archive.
 
 ---
 
@@ -243,7 +265,7 @@ AI is **off** until you add a connection. You can use:
 | **Anthropic** (Claude API) | An API key |
 | **OpenAI-compatible** | An API key and, for other providers, a base URL |
 | **Local model** (OpenAI-compatible, for example Ollama or LM Studio) | A base URL on this computer. Works in offline mode. You still approve the first send: the app cannot tell whether the program on that port is your model server |
-| **Claude Code** or **Codex** CLI | The CLI installed and signed in; found on PATH automatically. Uses your plan quota |
+| **Claude Code** or **Codex** CLI | The CLI installed and signed in; found on PATH automatically (on macOS also in `~/.local/bin` and Homebrew's folders, which apps opened from Finder do not see on PATH). Uses your plan quota |
 
 Gemini CLI is not offered: its tools can only be narrowed, never switched off, so it could read files on your
 computer. Use a Gemini API key through **OpenAI-compatible** instead.
@@ -253,7 +275,7 @@ computer. Use a Gemini API key through **OpenAI-compatible** instead.
 1. Open **AI assistant**, then add a connection.
 2. Choose the kind, label and models, and optionally a price per million tokens. The price enables the **budget**.
 3. The app runs a **no-data check** to see what the connection can do.
-4. API keys are stored in the Windows credential store.
+4. API keys are stored in the system credential store (Windows Credential Manager or the macOS Keychain).
 5. Turn offline mode off for remote providers.
 
 ### What AI does
@@ -326,6 +348,8 @@ It prints the summary, crash site, threads and top classes. The CLI opens dumps 
    ```bash
    claude mcp add heap-analyzer-ai -- C:\path\to\heapai.exe mcp --allow-dir C:\dumps
    ```
+
+   On macOS, use the path of `heapai-macos-arm64` (or your own build) and a folder such as `~/dumps`.
 
    Inside this repository, `.mcp.json` already registers it for `testing/dumps`.
 3. Ask your agent about a dump. On its first tool call, the desktop app shows a prompt:
