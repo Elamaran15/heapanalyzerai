@@ -1,11 +1,11 @@
 //! File-backed zeroed arrays so per-edge data stays off the heap (RAM budget).
 
 use crate::error::{HeapError, Result};
-use memmap2::MmapMut;
+use memmap2::{MmapMut, MmapOptions};
 use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::marker::PhantomData;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 static SEQ: AtomicU64 = AtomicU64::new(0);
@@ -14,12 +14,15 @@ mod sealed {
     pub trait Sealed {}
     impl Sealed for u32 {}
     impl Sealed for u64 {}
+    impl Sealed for crate::index::ObjEntry {}
 }
 
 /// Plain integers for which every bit pattern (including zeros) is valid.
-pub(crate) trait Elem: sealed::Sealed + Copy + Default + 'static {}
+pub trait Elem: sealed::Sealed + Copy + Default + 'static {}
 impl Elem for u32 {}
 impl Elem for u64 {}
+// repr(C), two u64 then two u32: no padding, and every bit pattern is a valid (if meaningless) entry.
+impl Elem for crate::index::ObjEntry {}
 
 /// Temp directory holding the map files. Structs owning `MmapVec`s must declare their
 /// `Scratch` field last: Windows cannot delete a file while it is mapped.
@@ -90,13 +93,114 @@ impl Drop for Scratch {
     }
 }
 
-pub(crate) struct MmapVec<T: Elem> {
+/// An array built in memory, or mapped from a saved analysis. Both read and write as a slice.
+pub enum Arr<T: Elem> {
+    Owned(Vec<T>),
+    Mapped(MmapVec<T>),
+}
+
+impl<T: Elem> Default for Arr<T> {
+    fn default() -> Self {
+        Arr::Owned(Vec::new())
+    }
+}
+
+impl<T: Elem> std::fmt::Debug for Arr<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Arr({})", self.len())
+    }
+}
+
+impl<T: Elem> Arr<T> {
+    /// Allocated elements (a mapped array holds exactly its length).
+    pub fn capacity(&self) -> usize {
+        match self {
+            Arr::Owned(v) => v.capacity(),
+            Arr::Mapped(m) => m.len(),
+        }
+    }
+
+    /// The growable form; a mapped array is copied into memory first.
+    pub fn vec_mut(&mut self) -> &mut Vec<T> {
+        if let Arr::Mapped(m) = self {
+            *self = Arr::Owned(m.to_vec());
+        }
+        match self {
+            Arr::Owned(v) => v,
+            Arr::Mapped(_) => unreachable!("converted above"),
+        }
+    }
+}
+
+impl<T: Elem> std::ops::Deref for Arr<T> {
+    type Target = [T];
+    fn deref(&self) -> &[T] {
+        match self {
+            Arr::Owned(v) => v,
+            Arr::Mapped(m) => m,
+        }
+    }
+}
+
+impl<T: Elem> std::ops::DerefMut for Arr<T> {
+    fn deref_mut(&mut self) -> &mut [T] {
+        match self {
+            Arr::Owned(v) => v,
+            Arr::Mapped(m) => m,
+        }
+    }
+}
+
+impl<'a, T: Elem> IntoIterator for &'a Arr<T> {
+    type Item = &'a T;
+    type IntoIter = std::slice::Iter<'a, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter()
+    }
+}
+
+/// Writes a slice of plain integers or records as raw bytes.
+pub(crate) fn write_raw<T: Elem>(path: &Path, items: &[T]) -> std::io::Result<()> {
+    // SAFETY: Elem types are plain data with no padding, so every byte is initialised.
+    let bytes = unsafe { std::slice::from_raw_parts(items.as_ptr().cast::<u8>(), std::mem::size_of_val(items)) };
+    let mut f = std::io::BufWriter::with_capacity(1 << 20, File::create(path)?);
+    f.write_all(bytes)?;
+    f.into_inner().map_err(|e| e.into_error())?.sync_all()
+}
+
+pub struct MmapVec<T: Elem> {
     map: Option<MmapMut>,
     len: usize,
     _t: PhantomData<T>,
 }
 
 impl<T: Elem> MmapVec<T> {
+    /// Maps a saved array copy-on-write: writes stay in memory, the file is never changed.
+    /// The file must hold exactly `len` elements; it is untrusted, so anything else is an error.
+    pub fn open(path: &Path, len: usize) -> Result<MmapVec<T>> {
+        let bad = |why: String| HeapError::Retention(format!("{}: {why}", path.display()));
+        let want = len
+            .checked_mul(size_of::<T>())
+            .ok_or_else(|| bad("length too large".into()))?;
+        let f = File::open(path).map_err(|e| bad(e.to_string()))?;
+        let have = f.metadata().map_err(|e| bad(e.to_string()))?.len();
+        if have != want as u64 {
+            return Err(bad(format!("{have} bytes, expected {want}")));
+        }
+        if want == 0 {
+            return Ok(MmapVec { map: None, len, _t: PhantomData });
+        }
+        // SAFETY: private copy-on-write map of a file whose size was just checked. If another process
+        // truncates it later, reads fault; the cache folder is ours and not resized while open.
+        let map = unsafe { MmapOptions::new().map_copy(&f) }.map_err(|e| bad(e.to_string()))?;
+        Ok(MmapVec { map: Some(map), len, _t: PhantomData })
+    }
+
+    /// Writes the elements as raw little-endian bytes (the in-memory layout on every supported target).
+    pub fn write_to(&self, path: &Path) -> std::io::Result<()> {
+        write_raw(path, &self[..])
+    }
+
     /// Shortens the visible length; the file keeps its size until drop.
     pub fn truncate(&mut self, len: usize) {
         self.len = self.len.min(len);
@@ -169,5 +273,26 @@ mod tests {
         drop(a); // Windows cannot delete a mapped file
         drop(s);
         assert!(!dir.exists());
+    }
+
+    #[test]
+    fn opened_array_reads_back_and_rejects_wrong_size() {
+        let s = Scratch::new().unwrap();
+        let mut a = s.array::<u64>("a", 1000).unwrap();
+        for (i, x) in a.iter_mut().enumerate() {
+            *x = i as u64 * 3;
+        }
+        let f = s.dir.join("saved.bin");
+        a.write_to(&f).unwrap();
+        let mut b = MmapVec::<u64>::open(&f, 1000).unwrap();
+        assert_eq!(&*a, &*b);
+        b[5] = 99; // copy-on-write: the file keeps its value
+        drop(b);
+        assert_eq!(MmapVec::<u64>::open(&f, 1000).unwrap()[5], 15);
+        assert!(MmapVec::<u64>::open(&f, 1001).is_err());
+        std::fs::write(s.dir.join("odd.bin"), [0u8; 7]).unwrap();
+        assert!(MmapVec::<u64>::open(&s.dir.join("odd.bin"), 0).is_err());
+        std::fs::write(s.dir.join("empty.bin"), []).unwrap();
+        assert_eq!(MmapVec::<u32>::open(&s.dir.join("empty.bin"), 0).unwrap().len(), 0);
     }
 }

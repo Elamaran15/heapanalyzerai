@@ -4,7 +4,7 @@ mod dominators;
 mod graph;
 mod paths;
 #[cfg_attr(not(test), allow(dead_code))] // used by dominators, Task 4
-mod scratch;
+pub mod scratch;
 /// Builds small HPROF files in memory for tests here and in other crates; not part of the engine.
 #[cfg(any(test, feature = "testdump"))]
 #[doc(hidden)]
