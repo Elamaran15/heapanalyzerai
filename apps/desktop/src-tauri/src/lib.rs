@@ -368,81 +368,6 @@ fn install_live(
     let _ = tx.send(Some(dump));
 }
 
-/// The bar only moves forward: stages that report several phases restart their own counts.
-#[derive(Default)]
-struct Rising(std::sync::atomic::AtomicU64);
-
-impl Rising {
-    fn next(&self, pct: u64) -> u64 {
-        self.0.fetch_max(pct, Ordering::Relaxed).max(pct)
-    }
-}
-
-/// One percentage across the background open's stages, weighted by how long each takes on a large dump.
-fn background_pct(stage: &str, done: u64, total: u64) -> u64 {
-    let (from, span) = match stage {
-        "checking" => (0, 14),
-        "extracting" | "hashing" | "reading" => (14, 14),
-        "indexing" | "threads" | "sizes" => (28, 25),
-        "retention" => (53, 45),
-        _ => (98, 2),
-    };
-    from + (span * done.min(total)).checked_div(total).unwrap_or(0)
-}
-
-/// The full open behind a cached reopen, on its own thread, under the same cancel flag as the open.
-fn open_in_background(
-    app: tauri::AppHandle,
-    path: PathBuf,
-    cancel: Arc<AtomicBool>,
-    ch: tauri::ipc::Channel<Progress>,
-    tx: LiveSender,
-) {
-    std::thread::spawn(move || {
-        let state = app.state::<AppState>();
-        // A replaced job keeps running until its next cancel check; its progress must not reach the new session.
-        let rising = Rising::default();
-        let send = |p: Progress| {
-            if state.is_current(&cancel) {
-                let pct = rising.next(background_pct(p.stage, p.done, p.total));
-                let _ = ch.send(Progress::named("background", pct, 100));
-            }
-        };
-        let root = privacy::workspace::root();
-        let progress = |s, d, t| send(Progress::stage(s, d, t));
-        let opts = IngestOptions {
-            root: &root,
-            ram: RamInfo::current(),
-            limits: Limits::default(),
-            free_disk: heap_ingest::reuse::free_disk(&root),
-            progress: &progress,
-            cancel: &cancel,
-        };
-        let ok = match heap_ingest::open(&path, &opts) {
-            Ok(o) if prepare(&o.dump, &send, &cancel).is_ok() => {
-                let card = o.card.clone();
-                install_live(&state, &cancel, o.dump, Some((o.card, o.workspace)), tx);
-                // The summary was there but the whole analysis wasn't (older cache, or it couldn't be saved).
-                if let Some(d) = state.dump.lock().unwrap().clone() {
-                    let settings = cache_settings(&state, &root);
-                    save_cache(app.clone(), cancel.clone(), d, card, path.clone(), settings);
-                }
-                true
-            }
-            Ok(_) => false,
-            Err(e) => {
-                eprintln!("background open failed: {}", e.title);
-                false
-            }
-        };
-        // Failed while still current: the summary stays on screen, and the status bar says the rest won't come.
-        if state.is_current(&cancel) {
-            let stage = if ok { "done" } else { "background_failed" };
-            let _ = ch.send(Progress::named(stage, 1, 1));
-        }
-    });
-}
-
 /// The session ends (delete): stop any background open or cache write and drop what the screens were showing.
 fn forget_session(state: &AppState) {
     state.begin_job();
@@ -475,25 +400,18 @@ async fn open_dump(
     let cancel = state.begin_job();
     let path = PathBuf::from(path);
     let (a, p, flag) = (app.clone(), path.clone(), cancel.clone());
+    // Only a complete saved analysis opens at once; anything less is a full open behind the progress screen,
+    // so the screens never show a half-loaded heap.
     let hit = blocking(move || {
         let state = a.state::<AppState>();
-        Ok(open_cached(&p, &state, &flag, &privacy::workspace::root()))
+        let root = privacy::workspace::root();
+        let Some(dump) = open_state_for(&p, &state, &root) else {
+            return Ok(None);
+        };
+        Ok(open_cached(&p, &state, &flag, &root).map(|(report, tx)| (report, tx, dump)))
     })
     .await?;
-    if let Some((report, tx)) = hit {
-        let (a, p) = (app.clone(), path.clone());
-        let full = blocking(move || {
-            Ok(open_state_for(
-                &p,
-                &a.state::<AppState>(),
-                &privacy::workspace::root(),
-            ))
-        })
-        .await?;
-        let Some(dump) = full else {
-            open_in_background(app, path, cancel, on_progress, tx);
-            return Ok(report);
-        };
+    if let Some((report, tx, dump)) = hit {
         let card = state
             .summary
             .lock()
@@ -2095,19 +2013,6 @@ mod tests {
     }
 
     #[test]
-    fn background_progress_never_goes_back() {
-        let r = Rising::default();
-        assert_eq!(r.next(40), 40);
-        assert_eq!(r.next(97), 97);
-        assert_eq!(
-            r.next(53),
-            97,
-            "a phase that restarts its count does not move the bar back"
-        );
-        assert_eq!(r.next(99), 99);
-    }
-
-    #[test]
     fn a_miss_or_a_mask_change_is_not_a_hit() {
         let (root, p) = cached_dump("miss");
         let st = AppState::default();
@@ -2127,14 +2032,6 @@ mod tests {
         remove_cache(&p, &root).unwrap();
         assert!(!root.join("app.hprof.heapai").exists());
         let _ = std::fs::remove_dir_all(&root);
-    }
-
-    #[test]
-    fn background_progress_runs_once_from_0_to_100() {
-        assert_eq!(background_pct("checking", 0, 10), 0);
-        assert!(background_pct("reading", 10, 10) <= background_pct("indexing", 0, 10));
-        assert!(background_pct("indexing", 10, 10) <= background_pct("retention", 0, 10));
-        assert_eq!(background_pct("detectors", 1, 1), 100);
     }
 
     fn source_set(files: &[&str]) -> SourceSet {

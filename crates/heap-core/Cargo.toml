@@ -16,6 +16,7 @@ privacy.workspace = true
 rayon.workspace = true
 serde = { workspace = true, features = ["rc"] }
 serde_json.workspace = true
+sysinfo.workspace = true
 flate2.workspace = true
 thiserror.workspace = true
 

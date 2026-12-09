@@ -37,6 +37,8 @@ impl Scratch {
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
+        static SWEPT: std::sync::Once = std::sync::Once::new();
+        SWEPT.call_once(|| sweep_orphans(&std::env::temp_dir()));
         // Windows reuses pids: clear a crashed run's leftovers so create_new below cannot collide.
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir)
@@ -84,6 +86,37 @@ impl Scratch {
             len,
             _t: PhantomData,
         })
+    }
+}
+
+/// Removes scratch folders of runs that were killed before `Drop` could clean up; they are gigabytes each.
+pub(crate) fn sweep_orphans(tmp: &std::path::Path) {
+    use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
+    let Ok(entries) = std::fs::read_dir(tmp) else {
+        return;
+    };
+    let Ok(mut sys) = System::new() else {
+        return;
+    };
+    for e in entries.flatten() {
+        let name = e.file_name();
+        let Some(pid) = name
+            .to_str()
+            .and_then(|n| n.strip_prefix("heapai-retention-"))
+            .and_then(|r| r.split('-').next())
+            .and_then(|p| p.parse::<u32>().ok())
+        else {
+            continue;
+        };
+        let p = Pid::from_u32(pid);
+        sys.refresh_processes_specifics(
+            ProcessesToUpdate::Some(&[p]),
+            true,
+            ProcessRefreshKind::nothing(),
+        );
+        if sys.process(p).is_none() {
+            let _ = std::fs::remove_dir_all(e.path());
+        }
     }
 }
 
@@ -257,6 +290,19 @@ impl<T: Elem> std::ops::DerefMut for MmapVec<T> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn scratch_left_by_a_dead_process_is_swept() {
+        let tmp = std::env::temp_dir();
+        // No process has this id (Windows and Linux ids stay far below it).
+        let dead = tmp.join("heapai-retention-4000000000-0");
+        std::fs::create_dir_all(&dead).unwrap();
+        std::fs::write(dead.join("x.bin"), [0u8; 16]).unwrap();
+        let mine = Scratch::new().unwrap();
+        sweep_orphans(&tmp);
+        assert!(!dead.exists(), "a dead run's scratch is removed");
+        assert!(mine.dir.exists(), "a live run's scratch is kept");
+    }
+
     use super::*;
 
     #[test]

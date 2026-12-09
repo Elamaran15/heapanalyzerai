@@ -121,3 +121,23 @@ fn every_detector_finishes() {
     }
     assert!(r.runs.iter().all(|x| x.status == heap_core::RunStatus::Ok));
 }
+
+#[test]
+#[ignore = "needs HEAPAI_REAL_DUMP"]
+fn saved_state_reopens_with_the_same_retention() {
+    let Some(d) = open() else { return };
+    d.build_retention(&|_, _, _| {}).expect("retention builds");
+    let dir = std::env::temp_dir().join(format!("real-state-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    d.save_state(&dir).expect("state saves");
+    let r = HeapDump::open_state(d.path(), &dir)
+        .expect("dump opens")
+        .expect("state loads");
+    assert!(r.retention_ready());
+    let s = |x: &HeapDump| {
+        let v = x.retention_summary().unwrap();
+        (v.reachable_objects, v.reachable_bytes)
+    };
+    assert_eq!(s(&d), s(&r));
+    let _ = std::fs::remove_dir_all(&dir);
+}
