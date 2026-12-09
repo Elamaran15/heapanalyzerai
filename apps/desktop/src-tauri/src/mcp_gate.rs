@@ -1,4 +1,4 @@
-//! The app side of MCP session approval (FR-MCP-02): a per-user named pipe where each `heapai mcp`
+//! The app side of MCP session approval (FR-MCP-02): a per-user named pipe (Windows) or socket (macOS) where each `heapai mcp`
 //! session says hello once, the user picks a scope or denies, and the decision is audited.
 
 use privacy::audit::{AuditEvent, AuditKind, Channel, audit_global};
@@ -148,7 +148,52 @@ pub async fn serve(app: AppHandle) {
     }
 }
 
-#[cfg(not(windows))]
+/// Serve the approval socket for the life of the app.
+#[cfg(unix)]
+pub async fn serve(app: AppHandle) {
+    let listener = match bind_socket(&privacy::gate::socket_path()).await {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("MCP approval socket unavailable, MCP sessions cannot be approved: {e}");
+            return;
+        }
+    };
+    loop {
+        match listener.accept().await {
+            Ok((conn, _)) => {
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    handle(conn, |h| decide(&app, h)).await;
+                });
+            }
+            // Transient (e.g. out of file descriptors): back off instead of spinning.
+            Err(_) => tokio::time::sleep(Duration::from_millis(100)).await,
+        }
+    }
+}
+
+/// Binds in a 0700 directory, so no other account can connect or squat the name. Refuses while another
+/// instance is serving; a socket file left behind by a crash is replaced.
+#[cfg(unix)]
+async fn bind_socket(path: &std::path::Path) -> std::io::Result<tokio::net::UnixListener> {
+    use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+    let dir = path.parent().unwrap_or(path);
+    std::fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(dir)?;
+    std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
+    if tokio::net::UnixStream::connect(path).await.is_ok() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::AddrInUse,
+            "another Heap-Analyzer AI is already serving approvals",
+        ));
+    }
+    let _ = std::fs::remove_file(path);
+    tokio::net::UnixListener::bind(path)
+}
+
+#[cfg(not(any(windows, unix)))]
 pub async fn serve(_: AppHandle) {}
 
 #[cfg(test)]
@@ -184,6 +229,28 @@ mod tests {
             agent_sends(b"not json\n", Some(Scope::Redacted)).await,
             (None, String::new())
         );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn the_socket_is_private_single_instance_and_survives_a_crash() {
+        use std::os::unix::fs::PermissionsExt;
+        // Short: macOS caps socket paths at 104 bytes and its temp dir is long.
+        let dir = std::env::temp_dir().join(format!("hai{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("ipc").join("mcp.sock");
+        let first = bind_socket(&path).await.unwrap();
+        let mode = std::fs::metadata(dir.join("ipc"))
+            .unwrap()
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, 0o700);
+        let second = bind_socket(&path).await.unwrap_err();
+        assert_eq!(second.kind(), std::io::ErrorKind::AddrInUse);
+        drop(first); // the file stays behind, as after a crash
+        assert!(path.exists());
+        let _again = bind_socket(&path).await.unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

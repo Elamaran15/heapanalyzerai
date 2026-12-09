@@ -7,8 +7,8 @@ use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWrite
 pub const NO_APP: &str =
     "This MCP session needs approval in the Heap-Analyzer AI app. Open the app, then retry.";
 
-#[cfg(windows)]
-pub const NOT_OURS: &str = "The MCP approval pipe is served by a process of another Windows account, so this session is not approved. Close other users' Heap-Analyzer AI and restart yours.";
+#[cfg(any(windows, unix))]
+pub const NOT_OURS: &str = "The MCP approval pipe is served by a process of another user account, so this session is not approved. Close other users' Heap-Analyzer AI and restart yours.";
 
 /// `Ok` is the user's decision (`None` = denied) and holds for the session; `Err` means nobody decided, so ask again later.
 #[cfg(windows)]
@@ -103,13 +103,33 @@ mod owner {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(unix)]
+pub async fn ask(hello: &Hello) -> Result<Option<Scope>, String> {
+    let s = tokio::net::UnixStream::connect(privacy::gate::socket_path())
+        .await
+        .map_err(|_| NO_APP.to_string())?;
+    // The app keeps the socket in a 0700 dir, but HEAPAI_DATA_DIR may point somewhere shared.
+    if !same_user(&s) {
+        return Err(NOT_OURS.to_string());
+    }
+    exchange(s, hello).await
+}
+
+/// True only when the socket's server runs as this process's user.
+#[cfg(unix)]
+fn same_user(s: &tokio::net::UnixStream) -> bool {
+    // The peer of a fresh socket pair is this process: our own uid without libc.
+    let me = tokio::net::UnixStream::pair().and_then(|(a, _)| a.peer_cred());
+    matches!((s.peer_cred(), me), (Ok(p), Ok(m)) if p.uid() == m.uid())
+}
+
+#[cfg(not(any(windows, unix)))]
 pub async fn ask(_: &Hello) -> Result<Option<Scope>, String> {
     Err(NO_APP.to_string())
 }
 
 /// One hello line out, one decision line back. The app gives the user 120 s, so wait a little longer.
-#[cfg_attr(not(windows), allow(dead_code))] // the pipe client is Windows-only; tests still use it
+#[cfg_attr(not(any(windows, unix)), allow(dead_code))] // tests still use it
 pub async fn exchange<S: AsyncRead + AsyncWrite + Unpin>(
     s: S,
     hello: &Hello,
@@ -165,6 +185,17 @@ mod tests {
         assert_eq!(r, Ok(Some(Scope::Redacted)));
         assert!(sent.contains("\"client\":\"claude-code\"") && sent.ends_with('\n'));
         assert_eq!(app_says(b"{\"scope\":null}\n").await.0, Ok(None));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_socket_served_by_this_account_passes() {
+        let p = std::env::temp_dir().join(format!("hai-own-{}.sock", std::process::id()));
+        let _ = std::fs::remove_file(&p);
+        let _server = tokio::net::UnixListener::bind(&p).unwrap();
+        let client = tokio::net::UnixStream::connect(&p).await.unwrap();
+        assert!(same_user(&client));
+        let _ = std::fs::remove_file(&p);
     }
 
     #[tokio::test]

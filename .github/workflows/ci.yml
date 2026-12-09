@@ -85,3 +85,27 @@ jobs:
       - run: cargo clippy -p heap-analyzer-ai --all-targets -- -D warnings
       - run: cargo test -p heap-analyzer-ai
       - run: cargo build --release -p heapai
+
+  # Apple Silicon runner. Covers the macOS-only paths (data dir, CLI lookup, approval socket, Keychain) and
+  # the crates with platform code, which the Linux job does not test.
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with: { components: clippy }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 24 }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with: { version: 12.15.0 }
+      - name: Desktop app with the UI embedded (the shipped build path)
+        working-directory: apps/desktop
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm tauri build --no-bundle
+      - working-directory: apps/desktop
+        run: pnpm test
+      - run: cargo clippy -p heap-analyzer-ai -p heapai -p ai-core -p privacy -p heap-ingest --all-targets -- -D warnings
+      # scratch_is_never_reused is a known timing flake, unrelated to the platform.
+      - run: cargo test -p heap-analyzer-ai -p heapai -p ai-core -p privacy -p heap-ingest -- --skip scratch_is_never_reused

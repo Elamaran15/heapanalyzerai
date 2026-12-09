@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/heap-core", "crates/heap-ingest", "crates/heapai", "apps/desktop/src-tauri", "crates/privacy", "crates/code-index", "crates/report", "crates/ai-core"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 publish = false
@@ -39,7 +39,8 @@ report = { path = "crates/report" }
 tree-sitter = "0.27.1"
 tree-sitter-java = "0.23.5"
 ai-core = { path = "crates/ai-core" }
-keyring = { version = "3.6", features = ["windows-native"] }
+# Without a store feature keyring silently uses its in-memory mock on that OS.
+keyring = { version = "3.6", features = ["windows-native", "apple-native"] }
 reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "json", "native-tls"] }
 # Already in the tree via tokio; used directly to check who owns the MCP approval pipe.
 windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Pipes", "Win32_System_Threading"] }

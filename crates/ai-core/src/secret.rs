@@ -80,6 +80,17 @@ mod tests {
         }
     }
 
+    /// Without the store's cargo feature keyring silently falls back to its in-memory mock: keys vanish on exit.
+    #[cfg(any(windows, target_os = "macos"))]
+    #[test]
+    fn keys_go_to_the_os_store() {
+        let p = keyring::default::default_credential_builder().persistence();
+        assert!(matches!(
+            p,
+            keyring::credential::CredentialPersistence::UntilDelete
+        ));
+    }
+
     #[test]
     fn key_round_trip() {
         keyring::set_default_credential_builder(Box::new(Builder(Store::default())));
