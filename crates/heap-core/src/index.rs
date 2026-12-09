@@ -52,7 +52,7 @@ pub enum ObjKind {
     PrimitiveArray(BasicType),
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ClassInfo {
     pub id: u64,
     pub name: Box<str>,
@@ -68,7 +68,7 @@ pub struct ClassInfo {
     pub loader_id: u64,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct FrameRec {
     pub method: Arc<str>,
     pub signature: Arc<str>,
@@ -77,13 +77,13 @@ pub struct FrameRec {
     pub line: i32,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct TraceRec {
     pub thread_serial: u32,
     pub frames: Vec<u64>,
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct ThreadRoot {
     pub object_id: u64,
     pub thread_serial: u32,

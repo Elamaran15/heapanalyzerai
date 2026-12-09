@@ -16,6 +16,9 @@ pub struct SizeModel {
 }
 
 impl SizeModel {
+    /// The built-in models (a saved analysis records one of these by name).
+    pub const PRESETS: [Self; 3] = [Self::COMPRESSED_64, Self::UNCOMPRESSED_64, Self::JVM_32];
+
     /// 64-bit JVM with compressed oops and class pointers (HotSpot default for heaps < 32 GB).
     pub const COMPRESSED_64: Self = Self {
         name: "64-bit, compressed oops",

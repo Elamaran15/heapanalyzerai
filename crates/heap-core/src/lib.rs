@@ -19,6 +19,7 @@ mod pages;
 pub mod retention;
 pub mod search;
 pub mod size;
+mod state;
 pub mod sysprops;
 pub mod threads;
 pub mod verify;
@@ -223,7 +224,25 @@ impl HeapDump {
         let started = Instant::now();
         let index = index::build(&map, &header, opts)?;
         let size_model = SizeModel::auto(header.id_size);
-        let mut dump = HeapDump {
+        let mut dump = HeapDump::assemble(path, map, header, index, size_model);
+        opts.check()?;
+        opts.report(Stage::Sizes, 0, 1);
+        dump.recompute_sizes();
+        dump.infer_size_model();
+        opts.report(Stage::Sizes, 1, 1);
+        dump.parse_ms = started.elapsed().as_millis();
+        Ok(dump)
+    }
+
+    /// A dump with empty caches around an index; sizes still to compute.
+    pub(crate) fn assemble(
+        path: PathBuf,
+        map: Mmap,
+        header: Header,
+        index: Index,
+        size_model: SizeModel,
+    ) -> HeapDump {
+        HeapDump {
             path,
             map,
             header,
@@ -244,14 +263,7 @@ impl HeapDump {
             retention_sizes: Default::default(),
             retention_ms: Default::default(),
             findings_cache: Default::default(),
-        };
-        opts.check()?;
-        opts.report(Stage::Sizes, 0, 1);
-        dump.recompute_sizes();
-        dump.infer_size_model();
-        opts.report(Stage::Sizes, 1, 1);
-        dump.parse_ms = started.elapsed().as_millis();
-        Ok(dump)
+        }
     }
 
     /// Switch the size model (user override) and recompute per-class instance sizes.
@@ -266,7 +278,7 @@ impl HeapDump {
         self.recompute_sizes();
     }
 
-    fn recompute_sizes(&mut self) {
+    pub(crate) fn recompute_sizes(&mut self) {
         let m = self.size_model;
         self.class_shallow = (0..self.index.classes.len() as u32)
             .map(|ci| {

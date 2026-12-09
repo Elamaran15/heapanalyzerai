@@ -162,7 +162,9 @@ impl<'a, T: Elem> IntoIterator for &'a Arr<T> {
 /// Writes a slice of plain integers or records as raw bytes.
 pub(crate) fn write_raw<T: Elem>(path: &Path, items: &[T]) -> std::io::Result<()> {
     // SAFETY: Elem types are plain data with no padding, so every byte is initialised.
-    let bytes = unsafe { std::slice::from_raw_parts(items.as_ptr().cast::<u8>(), std::mem::size_of_val(items)) };
+    let bytes = unsafe {
+        std::slice::from_raw_parts(items.as_ptr().cast::<u8>(), std::mem::size_of_val(items))
+    };
     let mut f = std::io::BufWriter::with_capacity(1 << 20, File::create(path)?);
     f.write_all(bytes)?;
     f.into_inner().map_err(|e| e.into_error())?.sync_all()
@@ -188,12 +190,20 @@ impl<T: Elem> MmapVec<T> {
             return Err(bad(format!("{have} bytes, expected {want}")));
         }
         if want == 0 {
-            return Ok(MmapVec { map: None, len, _t: PhantomData });
+            return Ok(MmapVec {
+                map: None,
+                len,
+                _t: PhantomData,
+            });
         }
         // SAFETY: private copy-on-write map of a file whose size was just checked. If another process
         // truncates it later, reads fault; the cache folder is ours and not resized while open.
         let map = unsafe { MmapOptions::new().map_copy(&f) }.map_err(|e| bad(e.to_string()))?;
-        Ok(MmapVec { map: Some(map), len, _t: PhantomData })
+        Ok(MmapVec {
+            map: Some(map),
+            len,
+            _t: PhantomData,
+        })
     }
 
     /// Writes the elements as raw little-endian bytes (the in-memory layout on every supported target).
@@ -293,6 +303,11 @@ mod tests {
         std::fs::write(s.dir.join("odd.bin"), [0u8; 7]).unwrap();
         assert!(MmapVec::<u64>::open(&s.dir.join("odd.bin"), 0).is_err());
         std::fs::write(s.dir.join("empty.bin"), []).unwrap();
-        assert_eq!(MmapVec::<u32>::open(&s.dir.join("empty.bin"), 0).unwrap().len(), 0);
+        assert_eq!(
+            MmapVec::<u32>::open(&s.dir.join("empty.bin"), 0)
+                .unwrap()
+                .len(),
+            0
+        );
     }
 }

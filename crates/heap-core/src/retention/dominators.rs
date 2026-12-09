@@ -58,6 +58,48 @@ pub(crate) struct DomGraph {
     scratch: Scratch,
 }
 
+impl DomGraph {
+    /// From arrays mapped out of a saved analysis.
+    pub(crate) fn loaded(
+        pre: Arr<u32>,
+        idom: Arr<u32>,
+        vertex: MmapVec<u32>,
+        pred_off: MmapVec<u64>,
+        pred: MmapVec<u32>,
+        dangling: u64,
+    ) -> Result<DomGraph> {
+        Ok(DomGraph {
+            pre,
+            idom,
+            vertex,
+            pred_off,
+            pred,
+            dangling,
+            scratch: Scratch::new()?,
+        })
+    }
+}
+
+impl Sizes {
+    /// From arrays mapped out of a saved analysis.
+    pub(crate) fn loaded(
+        retained: Arr<u64>,
+        dom_off: MmapVec<u64>,
+        dom_child: MmapVec<u32>,
+        class_rows: Vec<ClassRetained>,
+        reachable_bytes: u64,
+    ) -> Result<Sizes> {
+        Ok(Sizes {
+            retained,
+            dom_off,
+            dom_child,
+            class_rows,
+            reachable_bytes,
+            scratch: Scratch::new()?,
+        })
+    }
+}
+
 pub(crate) fn build_graph(
     g: &Graph,
     d: &HeapDump,
