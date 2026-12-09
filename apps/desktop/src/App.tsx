@@ -28,6 +28,7 @@ import { DumpCardPanel, Welcome } from "./shell/Welcome";
 import { Progress, addProgress } from "./shell/Progress";
 import { SecureDeleteDialog, openSecureDelete } from "./ui/SecureDelete";
 import { McpApproval } from "./ui/McpApproval";
+import { useBackgroundLoad } from "./state/background";
 import { ErrorState } from "./ui/ErrorState";
 import { StoryView } from "./features/story/StoryView";
 import { HistogramView } from "./features/memory/HistogramView";
@@ -102,7 +103,8 @@ export default function App() {
 
   // A ref, not state: it must block a second open (drop, retry, StrictMode) before React re-renders.
   const opened = useRef(false);
-  const [background, setBackground] = useState<ProgressEvent | null>(null);
+  const background = useBackgroundLoad((s) => s.progress);
+  const setBackground = useBackgroundLoad((s) => s.set);
   // Which open is current: an older open's late progress must not reach the status bar of a newer one.
   const openSeq = useRef(0);
   async function openDumpAt(path: string) {

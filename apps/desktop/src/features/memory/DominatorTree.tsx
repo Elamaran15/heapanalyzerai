@@ -5,6 +5,7 @@ import { visibleText } from "../../ipc/escape";
 import { useDominatorPages } from "../../ipc/queries";
 import type { DominatorPage, DominatorRow } from "../../ipc/types";
 import { inspect } from "../inspector/ObjectInspector";
+import { Waiting } from "../../ui/Waiting";
 
 export const DOM_PAGE = 200;
 type Parent = number | null;
@@ -150,7 +151,7 @@ export function DominatorTree({ dump, heapBytes }: { dump: string | null; heapBy
               return (
                 <div key={vi.key} {...common} onClick={() => r.kind === "more" && run({ more: r.parent })}>
                   <div role="gridcell" aria-colspan={5} style={indent} className={r.kind === "more" ? "dom-more" : "muted"}>
-                    {r.kind === "more" ? `Load more (${r.remaining.toLocaleString("en-US")} not shown)` : "Loading…"}
+                    {r.kind === "more" ? `Load more (${r.remaining.toLocaleString("en-US")} not shown)` : <Waiting />}
                   </div>
                 </div>
               );
