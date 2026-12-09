@@ -94,7 +94,8 @@ jobs:
           cp target/universal-apple-darwin/release/bundle/dmg/*.dmg dist/
           cp target/aarch64-apple-darwin/release/heapai dist/heapai-macos-arm64
           cp target/x86_64-apple-darwin/release/heapai dist/heapai-macos-x64
-          lipo -archs dist/heapai-macos-arm64 dist/heapai-macos-x64
+          lipo dist/heapai-macos-arm64 -verify_arch arm64
+          lipo dist/heapai-macos-x64 -verify_arch x86_64
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: macos, path: dist/*, if-no-files-found: error }
 
