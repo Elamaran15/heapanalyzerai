@@ -3,7 +3,7 @@
 
 pub(crate) mod fixes;
 mod locks;
-mod rules;
+pub(crate) mod rules;
 mod suspects;
 
 use std::collections::HashSet;
@@ -252,11 +252,22 @@ fn panic_text(p: Box<dyn std::any::Any + Send>) -> String {
 }
 
 pub(crate) fn run(d: &HeapDump, detectors: &[(&'static str, DetectorFn)]) -> FindingReport {
+    run_budgeted(d, detectors, BUDGET)
+}
+
+/// Long enough for every detector on a large dump under memory pressure: for work off the screens' path.
+pub(crate) const PATIENT: Duration = Duration::from_secs(20 * 60);
+
+pub(crate) fn run_budgeted(
+    d: &HeapDump,
+    detectors: &[(&'static str, DetectorFn)],
+    budget: Duration,
+) -> FindingReport {
     // The retention build is engine code, not a detector, but it must not take the analysis down either.
     let reachable = catch_unwind(AssertUnwindSafe(|| d.retention_summary()))
         .map_err(panic_text)
         .and_then(|r| r.map(|s| s.reachable_bytes).map_err(|e| e.to_string()));
-    run_with(d, detectors, BUDGET, reachable)
+    run_with(d, detectors, budget, reachable)
 }
 
 pub(crate) fn run_with(

@@ -211,3 +211,30 @@ fn saved_findings_match_a_fresh_run() {
     }
     assert_eq!(saved, fresh);
 }
+
+/// Re-saves a saved analysis into `HEAPAI_RESAVE_TO`, rerunning any detector that ran out of time.
+#[test]
+#[ignore = "needs HEAPAI_REAL_DUMP, HEAPAI_STATE_DIR and HEAPAI_RESAVE_TO"]
+fn resave_state() {
+    let (Ok(p), Ok(dir), Ok(to)) = (
+        std::env::var("HEAPAI_REAL_DUMP"),
+        std::env::var("HEAPAI_STATE_DIR"),
+        std::env::var("HEAPAI_RESAVE_TO"),
+    ) else {
+        return;
+    };
+    let d = HeapDump::open_state(std::path::Path::new(&p), std::path::Path::new(&dir))
+        .unwrap()
+        .unwrap();
+    let t = std::time::Instant::now();
+    d.save_state(std::path::Path::new(&to)).unwrap();
+    let f = d.findings();
+    eprintln!(
+        "resaved in {:?}: {} findings",
+        t.elapsed(),
+        f.findings.len()
+    );
+    for r in &f.runs {
+        eprintln!("{} {:?} {} ms", r.detector, r.status, r.ms);
+    }
+}

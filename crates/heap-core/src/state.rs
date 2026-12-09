@@ -109,7 +109,24 @@ impl HeapDump {
         }
         let (_, dg, s) = self.retention_with(&|_, _, _| {}, &crate::retention::NEVER)?;
         // The results the screens show, so a reopen has them at once.
-        let _ = (self.threads(), self.findings(), self.waits());
+        let _ = (self.threads(), self.waits());
+        // A detector that ran out of time on screen gets the time it needs here: what is saved is shown on every reopen.
+        if self
+            .findings()
+            .runs
+            .iter()
+            .any(|r| r.status == crate::detect::RunStatus::TimedOut)
+        {
+            let full = crate::detect::run_budgeted(
+                self,
+                crate::detect::rules::ALL,
+                crate::detect::PATIENT,
+            );
+            *self
+                .findings_cache
+                .write()
+                .unwrap_or_else(|e| e.into_inner()) = Some(std::sync::Arc::new(full));
+        }
         self.histogram_cache.get_or_init(|| self.histogram());
         let at = dir.join("state");
         let _ = std::fs::remove_dir_all(&at);
@@ -488,6 +505,33 @@ mod tests {
         };
         assert_eq!(rs(&d), rs(&r));
         assert_eq!(json(d.findings()), json(r.findings()));
+    }
+
+    #[test]
+    fn a_detector_that_timed_out_is_rerun_before_saving() {
+        let d = sample();
+        d.build_retention(&|_, _, _| {}).unwrap();
+        let mut cut = (*d.findings()).clone();
+        cut.findings.clear();
+        cut.runs[0].status = crate::detect::RunStatus::TimedOut;
+        *d.findings_cache.write().unwrap() = Some(std::sync::Arc::new(cut));
+        let at = dir("timedout");
+        d.save_state(&at).unwrap();
+        let r = HeapDump::open_state(d.path(), &at)
+            .unwrap()
+            .expect("state loads");
+        let f = r.findings();
+        assert!(
+            f.runs
+                .iter()
+                .all(|x| x.status != crate::detect::RunStatus::TimedOut),
+            "a saved analysis has no detector that ran out of time"
+        );
+        assert_eq!(
+            json(&*f),
+            json(&*d.findings()),
+            "the app shows the complete report too"
+        );
     }
 
     #[test]
