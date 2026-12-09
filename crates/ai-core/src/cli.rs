@@ -51,9 +51,22 @@ fn search_path() -> OsString {
     let path = std::env::var_os("PATH").unwrap_or_default();
     if cfg!(target_os = "macos") {
         with_mac_dirs(&path, std::env::var_os("HOME"))
+    } else if cfg!(windows) {
+        with_windows_dirs(&path, std::env::var_os("USERPROFILE"))
     } else {
         path
     }
+}
+
+/// Claude Code's native installer puts `claude.exe` in `%USERPROFILE%\.localin` without adding it to `PATH`.
+fn with_windows_dirs(path: &OsStr, home: Option<OsString>) -> OsString {
+    let mut dirs: Vec<PathBuf> = std::env::split_paths(path)
+        .filter(|d| d.has_root())
+        .collect();
+    if let Some(h) = home.map(PathBuf::from).filter(|h| h.has_root()) {
+        dirs.push(h.join(".local").join("bin"));
+    }
+    std::env::join_paths(dirs).unwrap_or_else(|_| path.to_owned())
 }
 
 fn with_mac_dirs(path: &OsStr, home: Option<OsString>) -> OsString {
@@ -625,6 +638,22 @@ mod tests {
         let no_home: Vec<PathBuf> =
             std::env::split_paths(&with_mac_dirs(OsStr::new(""), Some("".into()))).collect();
         assert!(no_home.iter().all(|d| d.has_root()), "{no_home:?}");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_path_adds_the_native_install_dir_after_the_users_own() {
+        let p = with_windows_dirs(
+            &std::env::join_paths([r"C:\Windows"]).unwrap(),
+            Some(r"C:\Users\u".into()),
+        );
+        let got: Vec<PathBuf> = std::env::split_paths(&p).collect();
+        assert_eq!(
+            got,
+            [r"C:\Windows", r"C:\Users\u\.local\bin"].map(PathBuf::from)
+        );
+        // An empty HOME is relative ("") and must not become a search dir.
+        assert_eq!(with_windows_dirs(OsStr::new(""), Some("".into())), "");
     }
 
     #[cfg(windows)]

@@ -10,6 +10,7 @@ import { inspect } from "../inspector/inspect";
 import { describeValue, shortType } from "./describe";
 import { useValueSummaries } from "./useValueSummaries";
 import "./values.css";
+import { Waiting } from "../../ui/Waiting";
 
 const PAGE = 200; // long collections: 12,000 elements is 60 clicks, not 240
 const v = (s: string) => visibleText(s).text;
@@ -30,7 +31,7 @@ export function ValueTree({ dump, id, ancestors = [], emptyText = "No fields." }
     retry: false,
     staleTime: Infinity,
   });
-  if (entries.isPending) return <p className="vt-note muted">Loading…</p>;
+  if (entries.isPending) return <p className="vt-note muted"><Waiting /></p>;
   const pages = (entries.data?.pages ?? []).filter((p): p is EntryPage => !!p);
   if (pages.length === 0) return <FieldsTree dump={dump} id={id} ancestors={ancestors} emptyText={emptyText} />;
   const toggle = (
@@ -83,7 +84,7 @@ function FieldsTree({ dump, id, ancestors, emptyText, head }: { dump: string; id
   const seen = [...ancestors, id];
 
   if (fields.isError) return <p role="alert" className="vt-note">Could not read this object's fields.</p>;
-  if (fields.isPending) return <p className="vt-note muted">Loading…</p>;
+  if (fields.isPending) return <p className="vt-note muted"><Waiting /></p>;
   if (count === 0) return <p className="vt-note muted">{head}{emptyText}</p>;
   const total = pages[0]?.total ?? count;
   return (

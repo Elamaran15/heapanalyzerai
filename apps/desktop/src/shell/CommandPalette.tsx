@@ -5,6 +5,7 @@ import { commands, formatKeys } from "../app/commands";
 import type { SearchHit, SearchScope } from "../ipc/api";
 import { visibleText } from "../ipc/escape";
 import { useSearch } from "../ipc/queries";
+import { Waiting } from "../ui/Waiting";
 
 const usePalette = create<{ open: boolean; set(o: boolean): void }>((set) => ({ open: false, set: (open) => set({ open }) }));
 // Radix only restores focus to a Trigger, and the palette has none, so remember the opener ourselves.
@@ -41,7 +42,10 @@ export function CommandPalette({ dump, onHit }: PaletteProps) {
   };
 
   const cmds = !prefix || prefix === ">" ? commands().filter((c) => (!c.when || c.when()) && has(c.title, q.toLowerCase())) : [];
-  const hits = useSearch(dump, prefix === ">" ? "" : typed, SCOPES[prefix] ?? SCOPES[""]).data ?? [];
+  const search = useSearch(dump, prefix === ">" ? "" : typed, SCOPES[prefix] ?? SCOPES[""]);
+  const hits = search.data ?? [];
+  // Still waiting (or the debounce has not fired yet): not an answer, so not "No matches".
+  const searching = search.isFetching || (prefix !== ">" && q !== typed);
 
   return (
     <Command.Dialog
@@ -62,7 +66,13 @@ export function CommandPalette({ dump, onHit }: PaletteProps) {
     >
       <Command.Input value={text} onValueChange={setText} placeholder="Type > for commands, @ for threads, # for classes" aria-label="Search" />
       <Command.List>
-        <Command.Empty>No matches</Command.Empty>
+        {searching && cmds.length === 0 && hits.length === 0 ? (
+          <Command.Loading>
+            <Waiting text="Searching…" />
+          </Command.Loading>
+        ) : (
+          <Command.Empty>No matches</Command.Empty>
+        )}
         {cmds.length > 0 && (
           <Command.Group heading="Commands">
             {cmds.map((c) => (
