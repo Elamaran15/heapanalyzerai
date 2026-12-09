@@ -24,7 +24,7 @@ The desktop app must be **running** for the MCP server to work, because you appr
 
 ### 2.1 As a user (installer, Windows)
 
-1. Download the installer from a release (§2.5), or build it yourself: `target/release/bundle/nsis/Heap-Analyzer AI_0.1.0_x64-setup.exe` (in the repository root). It is produced by `pnpm tauri build`; see §2.3.
+1. Download the installer from a release (§2.5), or build it yourself: `target/release/bundle/nsis/Heap-Analyzer AI_0.2.0_x64-setup.exe` (in the repository root). It is produced by `pnpm tauri build`; see §2.3.
 2. Run it and start **Heap-Analyzer AI** from the Start menu.
 3. Windows 11 already has the WebView2 runtime the app needs.
 
@@ -110,7 +110,7 @@ Each version tag (`v*`) is built by CI and attached to the repository's **Releas
 | `Heap-Analyzer AI_<version>_x64-setup.exe` | The installer (§2.1) |
 | `heap-analyzer-ai.exe` | The desktop app as a single portable exe. No install: run it from any folder |
 | `heapai.exe` | The CLI and MCP server (§8, §9) |
-| `Heap-Analyzer.AI_<version>_universal.dmg` | The macOS app, for Apple Silicon and Intel (§2.1a). Releases after v0.1.0 |
+| `Heap-Analyzer.AI_<version>_universal.dmg` | The macOS app, for Apple Silicon and Intel (§2.1a). From v0.2.0 |
 | `heapai-macos-arm64`, `heapai-macos-x64` | The CLI and MCP server for Apple Silicon and Intel Macs |
 | `SHA256SUMS.txt` | Checksums for the files above |
 

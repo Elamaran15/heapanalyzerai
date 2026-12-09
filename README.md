@@ -88,7 +88,7 @@ gh attestation verify .\heapai.exe -R Elamaran15/heapanalyzerai
 
 ### Desktop app (macOS)
 
-Releases after v0.1.0 include a universal `.dmg` that runs on Apple Silicon and Intel Macs (macOS 10.15 or later).
+From v0.2.0, releases include a universal `.dmg` that runs on Apple Silicon and Intel Macs (macOS 10.15 or later).
 
 1. Download `Heap-Analyzer.AI_<version>_universal.dmg` from the [latest release](https://github.com/Elamaran15/heapanalyzerai/releases/latest).
 2. Open it and drag **Heap-Analyzer AI** to Applications.
@@ -111,6 +111,17 @@ A browser download is quarantined and not executable, so after checking its chec
 chmod +x heapai-macos-arm64 && xattr -d com.apple.quarantine heapai-macos-arm64
 ./heapai-macos-arm64 analyze app.hprof
 ```
+
+**How the macOS build is tested.** Every pull request runs the Rust and UI tests and the linter on a macOS runner.
+Every release also smoke-tests the files it is about to publish, on macOS:
+
+- `heapai-macos-arm64`, and `heapai-macos-x64` under Rosetta, analyze a synthetic dump and must report its exact object
+  counts.
+- The app is installed from the `.dmg`. Its binary must contain both architectures and its ad-hoc signature must verify.
+- Launched on the dump, the app must still be running 20 seconds later, with its MCP approval socket open. The screenshot
+  below comes from that check.
+
+<img src="docs/images/macos.png" alt="Heap-Analyzer AI on macOS, launched from the release .dmg, showing the incident story for a synthetic dump" width="600">
 
 ### CLI only (Windows, macOS, Linux)
 
