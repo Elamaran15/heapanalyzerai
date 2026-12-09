@@ -1,4 +1,5 @@
-//! MCP session approval: the one-line JSON messages `heapai mcp` and the app swap over a per-user named pipe.
+//! MCP session approval: the one-line JSON messages `heapai mcp` and the app swap over a per-user named pipe
+//! (Windows) or Unix socket (macOS).
 
 use serde::{Deserialize, Serialize};
 
@@ -38,6 +39,12 @@ pub fn pipe_name() -> String {
         .take(64)
         .collect();
     format!(r"\\.\pipe\heapai-mcp-{user}")
+}
+
+/// Unix: per-user because it sits in this user's data dir, inside a 0700 directory the app creates.
+#[cfg(unix)]
+pub fn socket_path() -> std::path::PathBuf {
+    crate::workspace::root().join("ipc").join("mcp.sock")
 }
 
 #[cfg(test)]

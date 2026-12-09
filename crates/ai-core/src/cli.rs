@@ -4,7 +4,7 @@ use crate::conn::{Kind, Tier};
 use crate::wire::{Answer, first_json_object};
 use serde_json::{Value, json};
 use std::collections::hash_map::RandomState;
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::hash::BuildHasher;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -42,7 +42,32 @@ fn candidates(kind: Kind) -> Vec<&'static str> {
 
 /// First match per CLI on `PATH`, preferring `.exe` (batch files get re-escaped by Windows).
 pub fn detect() -> Vec<(Kind, PathBuf)> {
-    detect_in(&std::env::var_os("PATH").unwrap_or_default())
+    detect_in(&search_path())
+}
+
+/// `PATH` for finding and running the CLIs. A macOS app opened from Finder gets launchd's bare
+/// `/usr/bin:/bin:/usr/sbin:/sbin`, which misses where the installers and Homebrew put the CLIs (and node).
+fn search_path() -> OsString {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    if cfg!(target_os = "macos") {
+        with_mac_dirs(&path, std::env::var_os("HOME"))
+    } else {
+        path
+    }
+}
+
+fn with_mac_dirs(path: &OsStr, home: Option<OsString>) -> OsString {
+    // Relative entries (an empty PATH or HOME gives "") would resolve against the cwd.
+    let mut dirs: Vec<PathBuf> = std::env::split_paths(path)
+        .filter(|d| d.has_root())
+        .collect();
+    if let Some(h) = home.map(PathBuf::from).filter(|h| h.has_root()) {
+        dirs.push(h.join(".local/bin")); // Claude Code's native installer
+        dirs.push(h.join(".claude/local")); // its older per-user install
+    }
+    // Homebrew on Apple Silicon, then Intel (also npm's default global prefix).
+    dirs.extend(["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from));
+    std::env::join_paths(dirs).unwrap_or_else(|_| path.to_owned())
 }
 
 /// Relative and empty PATH entries are skipped: they would resolve against the current directory.
@@ -356,7 +381,8 @@ pub fn run(
     cmd.args(argv(kind, &scratch.0, schema))
         .current_dir(&scratch.0)
         .env_clear()
-        .envs(std::env::vars_os().filter(|(k, _)| keep_env(k)));
+        .envs(std::env::vars_os().filter(|(k, _)| keep_env(k)))
+        .env("PATH", search_path());
     let (status, out, err) = spawn_capped(cmd, prompt, cancel, cap)?;
     let stderr = String::from_utf8_lossy(&err);
     if kind == Kind::ClaudeCode {
@@ -579,6 +605,26 @@ mod tests {
         let _ = std::fs::remove_dir_all(&abs);
         assert!(hit.is_empty());
         assert_eq!(found, vec![(Kind::ClaudeCode, abs.join("claude.exe"))]);
+    }
+
+    #[test]
+    fn mac_path_adds_the_install_dirs_after_the_users_own() {
+        let p = with_mac_dirs(
+            &std::env::join_paths(["/usr/bin"]).unwrap(),
+            Some("/Users/u".into()),
+        );
+        let got: Vec<PathBuf> = std::env::split_paths(&p).collect();
+        let want = [
+            "/usr/bin",
+            "/Users/u/.local/bin",
+            "/Users/u/.claude/local",
+            "/opt/homebrew/bin",
+            "/usr/local/bin",
+        ];
+        assert_eq!(got, want.map(PathBuf::from));
+        let no_home: Vec<PathBuf> =
+            std::env::split_paths(&with_mac_dirs(OsStr::new(""), Some("".into()))).collect();
+        assert!(no_home.iter().all(|d| d.has_root()), "{no_home:?}");
     }
 
     #[cfg(windows)]

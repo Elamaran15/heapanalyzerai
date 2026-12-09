@@ -1,22 +1,29 @@
 use crate::PrivacyError;
 use sha2::{Digest, Sha256};
+use std::ffi::OsString;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-/// Data root. The dir inherits `%LOCALAPPDATA%`'s per-user ACL, so no ACLs are set here.
+/// Data root. The dir inherits the per-user ACL of `%LOCALAPPDATA%` (Windows) or `~/Library` (macOS, mode 0700),
+/// so no permissions are set here.
 pub fn root() -> PathBuf {
-    if let Some(d) = std::env::var_os("HEAPAI_DATA_DIR").filter(|d| !d.is_empty()) {
+    root_in(|k| std::env::var_os(k), cfg!(target_os = "macos"))
+}
+
+fn root_in(var: impl Fn(&str) -> Option<OsString>, macos: bool) -> PathBuf {
+    if let Some(d) = var("HEAPAI_DATA_DIR").filter(|d| !d.is_empty()) {
         return PathBuf::from(d);
     }
-    if let Some(d) = std::env::var_os("LOCALAPPDATA") {
+    if let Some(d) = var("LOCALAPPDATA") {
         return PathBuf::from(d).join("HeapAnalyzerAI");
     }
-    if let Some(d) = std::env::var_os("XDG_DATA_HOME") {
+    let home = var("HOME").map(PathBuf::from).unwrap_or_default();
+    if macos {
+        return home.join("Library/Application Support/HeapAnalyzerAI");
+    }
+    if let Some(d) = var("XDG_DATA_HOME") {
         return PathBuf::from(d).join("HeapAnalyzerAI");
     }
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_default();
     home.join(".local/share/HeapAnalyzerAI")
 }
 
@@ -80,6 +87,26 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d
+    }
+
+    fn env(pairs: &'static [(&'static str, &'static str)]) -> impl Fn(&str) -> Option<OsString> {
+        move |k| pairs.iter().find(|p| p.0 == k).map(|p| p.1.into())
+    }
+
+    #[test]
+    fn data_root_follows_each_platforms_convention() {
+        let home = env(&[("HOME", "/Users/u"), ("XDG_DATA_HOME", "/x")]);
+        assert_eq!(
+            root_in(&home, true),
+            Path::new("/Users/u/Library/Application Support/HeapAnalyzerAI")
+        );
+        assert_eq!(root_in(&home, false), Path::new("/x/HeapAnalyzerAI"));
+        assert_eq!(
+            root_in(env(&[("LOCALAPPDATA", r"C:\L")]), false),
+            Path::new(r"C:\L").join("HeapAnalyzerAI")
+        );
+        let over = env(&[("HEAPAI_DATA_DIR", "/d"), ("HOME", "/Users/u")]);
+        assert_eq!(root_in(over, true), Path::new("/d"));
     }
 
     #[test]
