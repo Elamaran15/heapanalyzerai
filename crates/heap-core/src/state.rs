@@ -25,7 +25,7 @@ use crate::retention::{ClassRetained, DomGraph, Graph, Sizes};
 use crate::size::SizeModel;
 
 /// Bump whenever a saved structure or the engine output it stands for changes.
-const VERSION: u32 = 3;
+const VERSION: u32 = 4;
 
 // The arrays are written in memory order and read back as such.
 const _: () = assert!(cfg!(target_endian = "little"));
@@ -62,6 +62,8 @@ struct TablesOut<'a> {
     histogram: Option<&'a Vec<crate::HistogramRow>>,
     findings: Option<std::sync::Arc<crate::detect::FindingReport>>,
     waits: Option<&'a crate::blocking::Waits>,
+    /// The your-code list the findings were computed with.
+    app_packages: Option<Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -86,6 +88,7 @@ struct TablesIn {
     histogram: Option<Vec<crate::HistogramRow>>,
     findings: Option<crate::detect::FindingReport>,
     waits: Option<crate::blocking::Waits>,
+    app_packages: Option<Vec<String>>,
 }
 
 fn io(e: std::io::Error) -> HeapError {
@@ -158,6 +161,11 @@ impl HeapDump {
                     .unwrap_or_else(|e| e.into_inner())
                     .clone(),
                 waits: self.waits_cache.get(),
+                app_packages: self
+                    .app_packages
+                    .read()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .clone(),
             };
             let mut z = GzEncoder::new(
                 BufWriter::new(File::create(at.join("tables.json.gz"))?),
@@ -318,6 +326,7 @@ impl HeapDump {
         if let Some(v) = t.threads {
             let _ = d.threads_cache.set(v);
         }
+        *d.app_packages.get_mut().unwrap_or_else(|e| e.into_inner()) = t.app_packages;
         if let Some(v) = t.waits {
             let _ = d.waits_cache.set(v);
         }
@@ -418,6 +427,7 @@ mod tests {
         let d = sample();
         d.build_retention(&|_, _, _| {}).unwrap();
         let at = dir("round");
+        d.set_app_packages(Some(vec!["com.example".into()]));
         d.save_state(&at).unwrap();
         let r = HeapDump::open_state(d.path(), &at)
             .unwrap()
@@ -426,6 +436,12 @@ mod tests {
         assert!(
             r.waits_cache.get().is_some(),
             "lock waits come with the state"
+        );
+        let saved = r.findings();
+        r.set_app_packages(Some(vec!["com.example".into()]));
+        assert!(
+            std::sync::Arc::ptr_eq(&saved, &r.findings()),
+            "the your-code list comes with the state, so setting it again keeps the saved findings"
         );
         assert!(
             r.threads_cache.get().is_some(),
