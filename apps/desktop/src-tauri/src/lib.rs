@@ -419,12 +419,6 @@ async fn open_dump(
             .as_ref()
             .and_then(|s| serde_json::from_value::<DumpCard>(s.card.clone()).ok());
         install_live(&state, &cancel, dump, card.map(|c| (c, None)), tx);
-        // The detectors' results aren't saved; compute them off the open's path so Findings is ready soon.
-        if let Some(d) = state.dump.lock().unwrap().clone() {
-            std::thread::spawn(move || {
-                d.findings();
-            });
-        }
         let _ = on_progress.send(Progress::named("done", 1, 1));
         return Ok(report);
     }

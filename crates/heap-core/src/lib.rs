@@ -105,7 +105,7 @@ pub struct Summary {
     pub index_ms: u128,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, serde::Deserialize)]
 pub struct HistogramRow {
     pub class_name: String,
     pub objects: u64,
@@ -133,7 +133,7 @@ pub struct Field {
     pub value: Value,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, serde::Deserialize)]
 pub struct Frame {
     pub class_name: String,
     pub method: String,
@@ -145,7 +145,7 @@ pub struct Frame {
     pub locals: Vec<u64>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, serde::Deserialize)]
 pub struct ThreadInfo {
     pub serial: u32,
     pub name: String,

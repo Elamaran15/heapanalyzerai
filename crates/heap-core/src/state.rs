@@ -25,7 +25,7 @@ use crate::retention::{ClassRetained, DomGraph, Graph, Sizes};
 use crate::size::SizeModel;
 
 /// Bump whenever a saved structure or the engine output it stands for changes.
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 
 // The arrays are written in memory order and read back as such.
 const _: () = assert!(cfg!(target_endian = "little"));
@@ -57,6 +57,10 @@ struct TablesOut<'a> {
     dangling: u64,
     class_rows: &'a [ClassRetained],
     reachable_bytes: u64,
+    // Results computed after retention; saved so the screens that show them answer at once.
+    threads: Option<&'a Vec<crate::ThreadInfo>>,
+    histogram: Option<&'a Vec<crate::HistogramRow>>,
+    findings: Option<&'a crate::detect::FindingReport>,
 }
 
 #[derive(Deserialize)]
@@ -77,6 +81,9 @@ struct TablesIn {
     dangling: u64,
     class_rows: Vec<ClassRetained>,
     reachable_bytes: u64,
+    threads: Option<Vec<crate::ThreadInfo>>,
+    histogram: Option<Vec<crate::HistogramRow>>,
+    findings: Option<crate::detect::FindingReport>,
 }
 
 fn io(e: std::io::Error) -> HeapError {
@@ -96,6 +103,9 @@ impl HeapDump {
             ));
         }
         let (_, dg, s) = self.retention_with(&|_, _, _| {}, &crate::retention::NEVER)?;
+        // The results the screens show, so a reopen has them at once.
+        let _ = (self.threads(), self.findings());
+        self.histogram_cache.get_or_init(|| self.histogram());
         let at = dir.join("state");
         let _ = std::fs::remove_dir_all(&at);
         std::fs::create_dir_all(&at).map_err(io)?;
@@ -138,6 +148,9 @@ impl HeapDump {
                 dangling: dg.dangling,
                 class_rows: &s.class_rows,
                 reachable_bytes: s.reachable_bytes,
+                threads: self.threads_cache.get(),
+                histogram: self.histogram_cache.get(),
+                findings: self.findings_cache.get(),
             };
             let mut z = GzEncoder::new(
                 BufWriter::new(File::create(at.join("tables.json.gz"))?),
@@ -295,7 +308,50 @@ impl HeapDump {
         )?;
         let _ = d.retention_graph.set(Ok((g, dg)));
         let _ = d.retention_sizes.set(Ok(s));
+        if let Some(v) = t.threads {
+            let _ = d.threads_cache.set(v);
+        }
+        if let Some(v) = t.histogram {
+            let _ = d.histogram_cache.set(v);
+        }
+        if let Some(v) = t.findings {
+            let _ = d.findings_cache.set(v);
+        }
         Ok(Some(d))
+    }
+}
+
+/// Built-in text (detector names, fix guidance) read back from a saved analysis. Each distinct string is leaked
+/// once, so memory stays bounded however often a dump is reopened.
+pub(crate) mod interned {
+    use serde::{Deserialize, Deserializer};
+    use std::collections::BTreeSet;
+    use std::sync::Mutex;
+
+    fn intern(s: String) -> &'static str {
+        static SEEN: Mutex<BTreeSet<&'static str>> = Mutex::new(BTreeSet::new());
+        let mut seen = SEEN.lock().unwrap();
+        if let Some(&k) = seen.get(s.as_str()) {
+            return k;
+        }
+        let k: &'static str = Box::leak(s.into_boxed_str());
+        seen.insert(k);
+        k
+    }
+
+    /// Serde implicitly borrows fields spelled `&str`; this alias opts out, so the deserializers above apply.
+    pub type Text = &'static str;
+
+    pub fn str<'de, D: Deserializer<'de>>(d: D) -> Result<&'static str, D::Error> {
+        String::deserialize(d).map(intern)
+    }
+
+    pub fn strs<'de, D: Deserializer<'de>>(d: D) -> Result<&'static [&'static str], D::Error> {
+        let v: Vec<&'static str> = Vec::<String>::deserialize(d)?
+            .into_iter()
+            .map(intern)
+            .collect();
+        Ok(Box::leak(v.into_boxed_slice()))
     }
 }
 
@@ -355,6 +411,18 @@ mod tests {
             .unwrap()
             .expect("state loads");
         assert!(r.retention_ready(), "retention comes with the state");
+        assert!(
+            r.threads_cache.get().is_some(),
+            "threads come with the state"
+        );
+        assert!(
+            r.histogram_cache.get().is_some(),
+            "histogram comes with the state"
+        );
+        assert!(
+            r.findings_cache.get().is_some(),
+            "findings come with the state"
+        );
         let mut a = json(d.summary());
         let mut b = json(r.summary());
         // Timings differ by design.
