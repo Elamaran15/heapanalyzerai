@@ -7,7 +7,7 @@ import { Tag } from "./Tag";
 export type ClaimData = { text: string; kind: "observed" | "inferred"; citations: NavTarget[] };
 
 function label(t: NavTarget): string {
-  if (t.file) return `${t.file}${t.line ? `:${t.line}` : ""}`;
+  if (t.file) return `${t.path ?? t.file}${t.line ? `:${t.line}` : ""}`;
   if (t.object != null) return `0x${t.object.toString(16)}`;
   if (t.thread != null) return `thread ${t.thread}${t.frame != null ? ` frame ${t.frame}` : ""}`;
   return "source";
