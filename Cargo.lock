@@ -2566,11 +2566,13 @@ dependencies = [
 name = "heap-core"
 version = "0.2.0"
 dependencies = [
+ "flate2",
  "memmap2",
  "privacy",
  "rayon",
  "serde",
  "serde_json",
+ "sysinfo",
  "thiserror 2.0.21",
 ]
 

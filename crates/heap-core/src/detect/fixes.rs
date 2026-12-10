@@ -2,13 +2,17 @@
 
 use serde::Serialize;
 
-#[derive(Debug, Clone, Copy, Serialize)]
+#[derive(Debug, Clone, Copy, Serialize, serde::Deserialize)]
 pub struct FixGuidance {
-    pub summary: &'static str,
-    pub steps: &'static [&'static str],
+    #[serde(deserialize_with = "crate::state::interned::str")]
+    pub summary: crate::state::interned::Text,
+    #[serde(deserialize_with = "crate::state::interned::strs")]
+    pub steps: &'static [crate::state::interned::Text],
     /// Short Java examples.
-    pub before: &'static str,
-    pub after: &'static str,
+    #[serde(deserialize_with = "crate::state::interned::str")]
+    pub before: crate::state::interned::Text,
+    #[serde(deserialize_with = "crate::state::interned::str")]
+    pub after: crate::state::interned::Text,
 }
 
 pub const CRASH_SITE: FixGuidance = FixGuidance {

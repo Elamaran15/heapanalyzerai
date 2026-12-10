@@ -34,7 +34,7 @@ nothing is sent unless you connect an AI and approve exactly what goes out.
 | **Threads** | Every thread's stack with the local variables of each frame and how much memory each one keeps alive. |
 | **Your code, side by side** | Point it at your project folder, a git URL or an archive; frames open in a Monaco editor with go-to-definition. Works with any layout (Maven, Gradle, multi-module, generated sources). |
 | **Optional AI** | Use Claude Code or Codex CLI if installed, an Anthropic, OpenAI-compatible or Google Gemini API key, or a local model. You see an exact preview of what is sent, with values masked, and every AI claim is checked against the dump. |
-| **Fast reopen** | The first open saves a small summary next to the dump; opening it again shows the story in seconds while the full heap loads in the background. |
+| **Fast reopen** | The first open saves the whole analysis next to the dump; opening it again loads it complete in seconds, every screen included. |
 | **Reports** | Sanitised HTML and Markdown for GitHub, Azure DevOps, Linear or Jira. |
 | **CLI and MCP** | `heapai analyze` for terminals and CI; `heapai mcp` exposes read-only tools to any MCP client. |
 
@@ -57,11 +57,11 @@ nothing is sent unless you connect an AI and approve exactly what goes out.
 </tr>
 <tr>
 <td><img src="docs/images/findings.png" alt="Findings ranked by severity with evidence"></td>
-<td><img src="docs/images/cache-reopen.png" alt="Reopening a 3.6 GB dump: the story is shown while the full heap loads in the background"></td>
+<td><img src="docs/images/cache-reopen.png" alt="A 3.6 GB dump reopened from its saved analysis, with every finding ready"></td>
 </tr>
 <tr>
 <td align="center">Findings ranked by severity, with evidence and fixes</td>
-<td align="center">A 3.6 GB dump reopened: story on screen in 8 seconds</td>
+<td align="center">A 3.6 GB dump reopened complete in about 10 seconds (first open: about 35 minutes on an 8 GB laptop)</td>
 </tr>
 </table>
 

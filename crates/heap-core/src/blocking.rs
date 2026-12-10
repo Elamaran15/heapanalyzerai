@@ -8,7 +8,7 @@ use serde::Serialize;
 use crate::threads::ThreadState;
 use crate::{HeapDump, ObjKind, Value};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum WaitKind {
     Lock,
@@ -17,7 +17,7 @@ pub enum WaitKind {
     Other,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, serde::Deserialize)]
 pub struct Wait {
     pub kind: WaitKind,
     pub blocker_id: u64,
@@ -29,7 +29,7 @@ pub struct Wait {
     pub owner_object: Option<u64>,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Serialize, serde::Deserialize)]
 pub struct Waits {
     /// Waiting thread object id -> what it waits on.
     pub by_thread: BTreeMap<u64, Wait>,

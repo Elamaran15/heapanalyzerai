@@ -19,6 +19,7 @@ mod pages;
 pub mod retention;
 pub mod search;
 pub mod size;
+mod state;
 pub mod sysprops;
 pub mod threads;
 pub mod verify;
@@ -67,7 +68,7 @@ pub struct HeapDump {
     pub(crate) histogram_sorts: std::sync::atomic::AtomicUsize,
     /// Per-line stack facts for the code view, computed once per size model (they carry object sizes).
     threads_cache: std::sync::OnceLock<Vec<ThreadInfo>>,
-    waits_cache: std::sync::OnceLock<blocking::Waits>,
+    pub(crate) waits_cache: std::sync::OnceLock<blocking::Waits>,
     pub(crate) line_facts_cache: std::sync::OnceLock<Vec<code::LineFact>>,
     /// Strings seen through a sensitive field: they stay masked when opened directly.
     pub(crate) sensitive_ids: std::sync::Mutex<std::collections::HashSet<u64>>,
@@ -79,7 +80,8 @@ pub struct HeapDump {
     retention_sizes: std::sync::OnceLock<std::result::Result<retention::Sizes, String>>,
     retention_ms: std::sync::atomic::AtomicU64,
     /// Detector results: they carry retained sizes, so they're per size model.
-    findings_cache: std::sync::OnceLock<detect::FindingReport>,
+    // Cleared when the "your code" list changes: some detectors read it.
+    pub(crate) findings_cache: std::sync::RwLock<Option<std::sync::Arc<detect::FindingReport>>>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -104,7 +106,7 @@ pub struct Summary {
     pub index_ms: u128,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, serde::Deserialize)]
 pub struct HistogramRow {
     pub class_name: String,
     pub objects: u64,
@@ -132,7 +134,7 @@ pub struct Field {
     pub value: Value,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, serde::Deserialize)]
 pub struct Frame {
     pub class_name: String,
     pub method: String,
@@ -144,7 +146,7 @@ pub struct Frame {
     pub locals: Vec<u64>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, serde::Deserialize)]
 pub struct ThreadInfo {
     pub serial: u32,
     pub name: String,
@@ -223,7 +225,25 @@ impl HeapDump {
         let started = Instant::now();
         let index = index::build(&map, &header, opts)?;
         let size_model = SizeModel::auto(header.id_size);
-        let mut dump = HeapDump {
+        let mut dump = HeapDump::assemble(path, map, header, index, size_model);
+        opts.check()?;
+        opts.report(Stage::Sizes, 0, 1);
+        dump.recompute_sizes();
+        dump.infer_size_model();
+        opts.report(Stage::Sizes, 1, 1);
+        dump.parse_ms = started.elapsed().as_millis();
+        Ok(dump)
+    }
+
+    /// A dump with empty caches around an index; sizes still to compute.
+    pub(crate) fn assemble(
+        path: PathBuf,
+        map: Mmap,
+        header: Header,
+        index: Index,
+        size_model: SizeModel,
+    ) -> HeapDump {
+        HeapDump {
             path,
             map,
             header,
@@ -244,14 +264,7 @@ impl HeapDump {
             retention_sizes: Default::default(),
             retention_ms: Default::default(),
             findings_cache: Default::default(),
-        };
-        opts.check()?;
-        opts.report(Stage::Sizes, 0, 1);
-        dump.recompute_sizes();
-        dump.infer_size_model();
-        opts.report(Stage::Sizes, 1, 1);
-        dump.parse_ms = started.elapsed().as_millis();
-        Ok(dump)
+        }
     }
 
     /// Switch the size model (user override) and recompute per-class instance sizes.
@@ -262,11 +275,14 @@ impl HeapDump {
         self.line_facts_cache = Default::default();
         self.threads_cache = Default::default();
         self.retention_sizes = Default::default();
-        self.findings_cache = Default::default();
+        *self
+            .findings_cache
+            .get_mut()
+            .unwrap_or_else(|e| e.into_inner()) = None;
         self.recompute_sizes();
     }
 
-    fn recompute_sizes(&mut self) {
+    pub(crate) fn recompute_sizes(&mut self) {
         let m = self.size_model;
         self.class_shallow = (0..self.index.classes.len() as u32)
             .map(|ci| {
