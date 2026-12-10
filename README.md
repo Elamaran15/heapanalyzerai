@@ -302,6 +302,10 @@ Bug reports, ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIB
 the tests, and the few hard rules (for example: never commit a heap dump, and new dependencies must have permissive
 licences).
 
+## Author
+
+Built by **Elamaran E** ([@Elamaran15](https://github.com/Elamaran15)).
+
 ## License
 
 Licensed under either of
