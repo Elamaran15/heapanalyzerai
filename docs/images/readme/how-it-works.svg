@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" role="img" aria-label="How it works: a heap dump is read by the Rust engine, leak detectors rank findings, and with your source code they become an incident story that points at the line. Optionally, your AI explains it; you approve what is sent and every claim is checked against the dump.">
+  <title>How Heap-Analyzer AI works</title>
+  <!-- CSS and SMIL only, so it animates when GitHub shows it through an img tag. -->
+  <style>
+    text { font-family: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, Menlo, monospace; }
+    .lab { font-size: 15px; font-weight: 700; fill: #635d55; }
+    .val { font-size: 28px; font-weight: 800; fill: #1d1b18; letter-spacing: -.5px; }
+    .val.ai { fill: #5a43a6; }
+    .dsc { font-size: 13px; fill: #635d55; }
+    .box { fill: #fff; stroke: #d9cfc2; stroke-width: 2; }
+    .core { stroke: #3f4c2b; stroke-width: 2.5; }
+    .aib { stroke: #5a43a6; stroke-width: 2.5; }
+    .edge { fill: none; stroke: #3f4c2b; stroke-width: 3.5; }
+    .edge.ai { stroke: #5a43a6; stroke-dasharray: 9 9; animation: march 1.2s linear infinite; }
+    @keyframes march { to { stroke-dashoffset: -36; } }
+    .n { opacity: 0; animation: pop .6s cubic-bezier(.3,1.5,.6,1) forwards; transform-box: fill-box; transform-origin: center; }
+    @keyframes pop { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: scale(1); } }
+    .n1 { animation-delay: .2s; } .n2 { animation-delay: .8s; } .n3 { animation-delay: 1.4s; } .n4 { animation-delay: 2.0s; }
+    .n5 { animation-delay: 2.6s; } .n6 { animation-delay: 3.4s; } .n7 { animation-delay: 4.0s; }
+    @media (prefers-reduced-motion: reduce) { .n { animation: none; opacity: 1; } .edge.ai { animation: none; } }
+  </style>
+  <rect x="1" y="1" width="1198" height="558" rx="28" fill="#fffcf7" stroke="#d9cfc2" stroke-width="1.5"/>
+
+  <!-- edges (drawn first, under the boxes) -->
+  <path id="e1" class="edge" d="M260,280 L330,280"/>
+  <path id="e2" class="edge" d="M560,280 L630,280"/>
+  <path id="e3" class="edge" d="M860,280 L930,280"/>
+  <path id="e4" class="edge" d="M860,100 C960,100 1045,110 1045,220"/>
+  <path id="e5" class="edge ai" d="M745,340 L745,400"/>
+  <path id="e6" class="edge ai" d="M860,460 L930,460"/>
+  <path id="e7" class="edge ai" d="M1045,400 L1045,340"/>
+  <!-- data flowing along the edges -->
+  <g fill="#3f4c2b">
+    <circle r="7"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#e1"/></animateMotion></circle>
+    <circle r="7"><animateMotion dur="1.6s" begin=".5s" repeatCount="indefinite"><mpath href="#e2"/></animateMotion></circle>
+    <circle r="7"><animateMotion dur="1.6s" begin="1s" repeatCount="indefinite"><mpath href="#e3"/></animateMotion></circle>
+    <circle r="7"><animateMotion dur="2.4s" begin=".3s" repeatCount="indefinite"><mpath href="#e4"/></animateMotion></circle>
+  </g>
+  <g fill="#5a43a6">
+    <circle r="6"><animateMotion dur="1.4s" begin="3.4s" repeatCount="indefinite"><mpath href="#e5"/></animateMotion></circle>
+    <circle r="6"><animateMotion dur="1.4s" begin="4s" repeatCount="indefinite"><mpath href="#e6"/></animateMotion></circle>
+    <circle r="6"><animateMotion dur="1.4s" begin="4.6s" repeatCount="indefinite"><mpath href="#e7"/></animateMotion></circle>
+  </g>
+
+  <!-- nodes -->
+  <g class="n n1"><rect class="box" x="30" y="220" width="230" height="120" rx="18"/>
+    <text class="lab" x="50" y="252">Heap dump</text><text class="val" x="50" y="292">.hprof</text><text class="dsc" x="50" y="318">also .gz, .zip, .tar.gz</text></g>
+  <g class="n n2"><rect class="box core" x="330" y="220" width="230" height="120" rx="18"/>
+    <text class="lab" x="350" y="252">Own Rust engine</text><text class="val" x="350" y="292">every object</text><text class="dsc" x="350" y="318">indexed on your computer</text></g>
+  <g class="n n3"><rect class="box" x="630" y="220" width="230" height="120" rx="18"/>
+    <text class="lab" x="650" y="252">Leak detectors</text><text class="val" x="650" y="292">findings</text><text class="dsc" x="650" y="318">ranked, with evidence</text></g>
+  <g class="n n4"><rect class="box" x="630" y="40" width="230" height="120" rx="18"/>
+    <text class="lab" x="650" y="72">Your source code</text><text class="val" x="650" y="112">any layout</text><text class="dsc" x="650" y="138">folder · git · archive</text></g>
+  <g class="n n5"><rect class="box core" x="930" y="220" width="230" height="120" rx="18"/>
+    <text class="lab" x="950" y="252">Incident story</text><text class="val" x="950" y="292">the line</text><text class="dsc" x="950" y="318">thread · cause · code</text></g>
+  <g class="n n6"><rect class="box aib" x="630" y="400" width="230" height="120" rx="18"/>
+    <text class="lab" x="650" y="432">Your AI, optional</text><text class="val ai" x="650" y="472">you approve</text><text class="dsc" x="650" y="498">CLI · API key · Ollama</text></g>
+  <g class="n n7"><rect class="box aib" x="930" y="400" width="230" height="120" rx="18"/>
+    <text class="lab" x="950" y="432">Every AI claim</text><text class="val ai" x="950" y="472">checked</text><text class="dsc" x="950" y="498">against the dump</text></g>
+
+  <!-- legend -->
+  <g class="n n7">
+    <line x1="40" y1="460" x2="80" y2="460" class="edge"/><text class="dsc" x="92" y="465">always, offline</text>
+    <line x1="40" y1="494" x2="80" y2="494" class="edge ai"/><text class="dsc" x="92" y="499">only if you connect an AI</text>
+  </g>
+</svg>
