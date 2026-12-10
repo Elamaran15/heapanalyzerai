@@ -121,3 +121,120 @@ fn every_detector_finishes() {
     }
     assert!(r.runs.iter().all(|x| x.status == heap_core::RunStatus::Ok));
 }
+
+#[test]
+#[ignore = "needs HEAPAI_REAL_DUMP"]
+fn saved_state_reopens_with_the_same_retention() {
+    let Some(d) = open() else { return };
+    d.build_retention(&|_, _, _| {}).expect("retention builds");
+    let dir = std::env::temp_dir().join(format!("real-state-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    d.save_state(&dir).expect("state saves");
+    let r = HeapDump::open_state(d.path(), &dir)
+        .expect("dump opens")
+        .expect("state loads");
+    assert!(r.retention_ready());
+    let s = |x: &HeapDump| {
+        let v = x.retention_summary().unwrap();
+        (v.reachable_objects, v.reachable_bytes)
+    };
+    assert_eq!(s(&d), s(&r));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+#[ignore = "needs HEAPAI_REAL_DUMP and HEAPAI_STATE_DIR"]
+fn time_thread_overview_after_state_load() {
+    let (Ok(p), Ok(dir)) = (
+        std::env::var("HEAPAI_REAL_DUMP"),
+        std::env::var("HEAPAI_STATE_DIR"),
+    ) else {
+        return;
+    };
+    let t = std::time::Instant::now();
+    let d = HeapDump::open_state(std::path::Path::new(&p), std::path::Path::new(&dir))
+        .unwrap()
+        .unwrap();
+    eprintln!("open_state {:?}", t.elapsed());
+    let t = std::time::Instant::now();
+    let n = d.threads().len();
+    eprintln!("threads ({n}) {:?}", t.elapsed());
+    let t = std::time::Instant::now();
+    let _ = d.waits();
+    eprintln!("waits {:?}", t.elapsed());
+    let ids: Vec<u64> = d.threads().iter().map(|t| t.object_id).collect();
+    let t = std::time::Instant::now();
+    let _ = d.retained_sizes(&ids);
+    eprintln!("retained_sizes {:?}", t.elapsed());
+    let t = std::time::Instant::now();
+    let _ = d.thread_overview();
+    eprintln!("thread_overview {:?}", t.elapsed());
+}
+
+#[test]
+#[ignore = "needs HEAPAI_REAL_DUMP and HEAPAI_STATE_DIR"]
+fn saved_findings_match_a_fresh_run() {
+    let (Ok(p), Ok(dir)) = (
+        std::env::var("HEAPAI_REAL_DUMP"),
+        std::env::var("HEAPAI_STATE_DIR"),
+    ) else {
+        return;
+    };
+    let d = HeapDump::open_state(std::path::Path::new(&p), std::path::Path::new(&dir))
+        .unwrap()
+        .unwrap();
+    let pkgs = Some(d.app_packages_in_use());
+    eprintln!("your code: {pkgs:?}");
+    let ids = |r: &heap_core::detect::FindingReport| {
+        let mut v: Vec<String> = r
+            .findings
+            .iter()
+            .map(|f| format!("{:?} {}", f.severity, f.id))
+            .collect();
+        v.sort();
+        v
+    };
+    let saved = ids(&d.findings());
+    d.set_app_packages(Some(vec!["x.force.recompute".into()]));
+    d.set_app_packages(pkgs);
+    let fresh = ids(&d.findings());
+    eprintln!("saved {} fresh {}", saved.len(), fresh.len());
+    for f in &fresh {
+        if !saved.contains(f) {
+            eprintln!("only fresh: {f}")
+        }
+    }
+    for f in &saved {
+        if !fresh.contains(f) {
+            eprintln!("only saved: {f}")
+        }
+    }
+    assert_eq!(saved, fresh);
+}
+
+/// Re-saves a saved analysis into `HEAPAI_RESAVE_TO`, rerunning any detector that ran out of time.
+#[test]
+#[ignore = "needs HEAPAI_REAL_DUMP, HEAPAI_STATE_DIR and HEAPAI_RESAVE_TO"]
+fn resave_state() {
+    let (Ok(p), Ok(dir), Ok(to)) = (
+        std::env::var("HEAPAI_REAL_DUMP"),
+        std::env::var("HEAPAI_STATE_DIR"),
+        std::env::var("HEAPAI_RESAVE_TO"),
+    ) else {
+        return;
+    };
+    let d = HeapDump::open_state(std::path::Path::new(&p), std::path::Path::new(&dir))
+        .unwrap()
+        .unwrap();
+    let t = std::time::Instant::now();
+    d.save_state(std::path::Path::new(&to)).unwrap();
+    let f = d.findings();
+    eprintln!(
+        "resaved in {:?}: {} findings",
+        t.elapsed(),
+        f.findings.len()
+    );
+    for r in &f.runs {
+        eprintln!("{} {:?} {} ms", r.detector, r.status, r.ms);
+    }
+}

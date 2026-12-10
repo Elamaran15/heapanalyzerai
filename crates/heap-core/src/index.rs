@@ -15,7 +15,8 @@ use crate::{OpenOptions, Stage};
 /// Sentinel base for primitive-array "class" slots in `ObjEntry::class`.
 pub const PRIM_BASE: u32 = u32::MAX - 16;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[repr(C)]
 pub struct ObjEntry {
     pub id: u64,
     /// Offset of the sub-record tag byte.
@@ -26,6 +27,12 @@ pub struct ObjEntry {
     /// set for object arrays. Use `count()`.
     pub len: u32,
 }
+
+// Saved to and mapped from the analysis cache as raw records: no padding allowed.
+const _: () = assert!(std::mem::size_of::<ObjEntry>() == 24);
+
+/// The object table: built in memory, or mapped from a saved analysis (see `state`).
+pub type Objects = crate::retention::scratch::Arr<ObjEntry>;
 
 /// Marks object arrays by record type, so a damaged or unusual class name can't misclassify them.
 pub const OBJ_ARRAY_FLAG: u32 = 1 << 31;
@@ -45,7 +52,7 @@ pub enum ObjKind {
     PrimitiveArray(BasicType),
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ClassInfo {
     pub id: u64,
     pub name: Box<str>,
@@ -61,7 +68,7 @@ pub struct ClassInfo {
     pub loader_id: u64,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct FrameRec {
     pub method: Arc<str>,
     pub signature: Arc<str>,
@@ -70,13 +77,13 @@ pub struct FrameRec {
     pub line: i32,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct TraceRec {
     pub thread_serial: u32,
     pub frames: Vec<u64>,
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct ThreadRoot {
     pub object_id: u64,
     pub thread_serial: u32,
@@ -90,7 +97,7 @@ pub struct Index {
     pub classes: Vec<ClassInfo>,
     pub class_by_id: HashMap<u64, u32>,
     pub class_by_serial: HashMap<u32, u64>,
-    pub objects: Vec<ObjEntry>,
+    pub objects: Objects,
     pub frames: HashMap<u64, FrameRec>,
     pub traces: HashMap<u32, TraceRec>,
     pub thread_roots: Vec<ThreadRoot>,
@@ -224,7 +231,7 @@ pub fn build(buf: &[u8], header: &Header, opts: &OpenOptions) -> Result<Index> {
 
     // Size the object index exactly: growing it by doubling costs up to 2.5x its final
     // size at the last grow, which alone breaks the 40 B/object budget.
-    ix.objects.reserve_exact(
+    ix.objects.vec_mut().reserve_exact(
         count_objects(&r, pos, opts.cancel)
             .ok_or(HeapError::Cancelled)?
             .0,
@@ -640,7 +647,7 @@ fn parse_heap_segment(
                 let cid = r.id(p + isz + 4)?;
                 let n = r.u4(p + 2 * isz + 4)? as usize;
                 let slot = class_slot(ix, cid);
-                ix.objects.push(ObjEntry {
+                ix.objects.vec_mut().push(ObjEntry {
                     id: oid,
                     offset: at as u64,
                     class: slot,
@@ -653,7 +660,7 @@ fn parse_heap_segment(
                 let n = r.u4(p + isz + 4)? as usize;
                 let cid = r.id(p + isz + 8)?;
                 let slot = class_slot(ix, cid);
-                ix.objects.push(ObjEntry {
+                ix.objects.vec_mut().push(ObjEntry {
                     id: oid,
                     offset: at as u64,
                     class: slot,
@@ -669,7 +676,7 @@ fn parse_heap_segment(
                     tag: st,
                     offset: at as u64,
                 })?;
-                ix.objects.push(ObjEntry {
+                ix.objects.vec_mut().push(ObjEntry {
                     id: oid,
                     offset: at as u64,
                     class: PRIM_BASE + t as u32,

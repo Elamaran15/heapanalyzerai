@@ -96,7 +96,7 @@ impl RamInfo {
     }
 }
 
-#[derive(Debug, Serialize, Clone, PartialEq, Eq)]
+#[derive(Debug, Serialize, serde::Deserialize, Clone, PartialEq, Eq)]
 #[serde(tag = "verdict", rename_all = "snake_case")]
 pub enum RamVerdict {
     Fits { need: u64 },
@@ -141,7 +141,7 @@ pub fn ram_check(est: Estimate, ram: RamInfo) -> Result<RamVerdict, IngestError>
     })
 }
 
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize, serde::Deserialize, Clone)]
 pub struct DumpCard {
     pub file_name: String,
     pub file_size: u64,

@@ -4,7 +4,7 @@ mod dominators;
 mod graph;
 mod paths;
 #[cfg_attr(not(test), allow(dead_code))] // used by dominators, Task 4
-mod scratch;
+pub mod scratch;
 /// Builds small HPROF files in memory for tests here and in other crates; not part of the engine.
 #[cfg(any(test, feature = "testdump"))]
 #[doc(hidden)]
@@ -25,7 +25,7 @@ use crate::error::{HeapError, Result};
 use crate::inspect::ObjectKind;
 
 /// Retained bytes per class: each instance counted only when no instance of the same class dominates it.
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ClassRetained {
     pub class_name: String,
     pub objects: u64,
@@ -104,7 +104,7 @@ fn message(e: HeapError) -> String {
 }
 
 /// For lazy builds, which nobody cancels.
-static NEVER: AtomicBool = AtomicBool::new(false);
+pub(crate) static NEVER: AtomicBool = AtomicBool::new(false);
 
 impl HeapDump {
     /// A cancelled build is cached like a failed one; callers that cancel drop the dump.
@@ -126,7 +126,7 @@ impl HeapDump {
     }
 
     /// Graph first, so the sizes OnceLock is never held while the graph builds.
-    fn retention_with(
+    pub(crate) fn retention_with(
         &self,
         progress: &dyn Fn(Phase, u64, u64),
         cancel: &AtomicBool,

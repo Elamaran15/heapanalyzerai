@@ -9,10 +9,11 @@ const INT: u8 = 10;
 const BYTE: u8 = 8;
 const BIG: u32 = 2 << 20;
 
-fn of<'a>(r: &'a FindingReport, detector: &str) -> Vec<&'a Finding> {
+fn of(r: &FindingReport, detector: &str) -> Vec<Finding> {
     r.findings
         .iter()
         .filter(|f| f.detector == detector)
+        .cloned()
         .collect()
 }
 
@@ -114,7 +115,7 @@ fn without_retention_only_retention_detectors_fail() {
 #[test]
 fn static_collection_found_and_plain_static_ignored() {
     let d = static_map_dump().open();
-    let f = of(d.findings(), "static-collection");
+    let f = of(&d.findings(), "static-collection");
     assert_eq!(f.len(), 1);
     assert_eq!(f[0].id, "static-collection:com.a.Registry.ENTRIES");
     assert_eq!(f[0].severity, Severity::Critical);
@@ -126,7 +127,7 @@ fn static_collection_found_and_plain_static_ignored() {
     let big = b.prim_array(BYTE, BIG);
     let holder = b.class("com/a/Registry", 0, 0, &[], &[("BLOB", big)]);
     b.root(sub::ROOT_STICKY_CLASS, holder);
-    assert!(of(b.open().findings(), "static-collection").is_empty());
+    assert!(of(&b.open().findings(), "static-collection").is_empty());
 }
 
 fn outer_dump(inner_name: &str, also_root_outer: bool, size: u32) -> crate::HeapDump {
@@ -158,17 +159,17 @@ fn sole(f: &Finding) -> u64 {
 #[test]
 fn captured_outer_counts_sole_and_shared_holders() {
     let d = outer_dump("com/a/Report$1", false, BIG);
-    let f = of(d.findings(), "captured-outer");
+    let f = of(&d.findings(), "captured-outer");
     assert_eq!(f.len(), 1);
     assert_eq!(f[0].id, "captured-outer:com.a.Report$1");
-    assert_eq!(sole(f[0]), 1);
+    assert_eq!(sole(&f[0]), 1);
     let d = outer_dump("com/a/Report$1", true, BIG);
-    assert_eq!(sole(of(d.findings(), "captured-outer")[0]), 0);
+    assert_eq!(sole(&of(&d.findings(), "captured-outer")[0]), 0);
     // JDK views hold this$0 by design; small outers don't matter.
     let jdk = outer_dump("java/util/HashMap$KeySet", false, BIG);
-    assert!(of(jdk.findings(), "captured-outer").is_empty());
+    assert!(of(&jdk.findings(), "captured-outer").is_empty());
     let small = outer_dump("com/a/Report$1", false, 1024);
-    assert!(of(small.findings(), "captured-outer").is_empty());
+    assert!(of(&small.findings(), "captured-outer").is_empty());
 }
 
 #[test]
@@ -186,7 +187,7 @@ fn full_buffering_byte_stream_and_buffering_stack() {
     let s = b.instance(baos, &[big, 0]);
     b.root(sub::ROOT_JNI_GLOBAL, s);
     let d = b.open();
-    let f = of(d.findings(), "full-buffering");
+    let f = of(&d.findings(), "full-buffering");
     assert_eq!(
         f.len(),
         1,
@@ -202,7 +203,7 @@ fn full_buffering_byte_stream_and_buffering_stack() {
     let big = b.prim_array(BYTE, BIG);
     b.thread(t, 1, &[(io, "readAllBytes"), (app, "export")], &[(big, 1)]);
     let d = b.open();
-    let f = of(d.findings(), "full-buffering");
+    let f = of(&d.findings(), "full-buffering");
     assert_eq!(f.len(), 1);
     assert!(matches!(
         f[0].evidence[0],
@@ -217,7 +218,7 @@ fn full_buffering_byte_stream_and_buffering_stack() {
     let t = b.instance(thread_c, &[0]);
     let big = b.prim_array(BYTE, BIG);
     b.thread(t, 1, &[(app, "export")], &[(big, 0)]);
-    assert!(of(b.open().findings(), "full-buffering").is_empty());
+    assert!(of(&b.open().findings(), "full-buffering").is_empty());
 }
 
 #[test]
@@ -230,7 +231,7 @@ fn crash_site_becomes_a_critical_finding() {
     let t = b.instance(thread_c, &[0]);
     b.thread(t, 1, &[(oom, "<init>"), (app, "load")], &[]);
     let d = b.open();
-    let f = of(d.findings(), "crash-site");
+    let f = of(&d.findings(), "crash-site");
     assert_eq!(f.len(), 1);
     assert_eq!(f[0].severity, Severity::Critical);
     assert!(f[0].title_plain.contains("com.a.Loader.load"));
@@ -260,7 +261,7 @@ fn crash_site_points_past_framework_and_driver_frames() {
     let d = b.open();
     let c = d.crash_site().unwrap();
     assert_eq!(c.frame_index, 22);
-    let f = of(d.findings(), "crash-site");
+    let f = of(&d.findings(), "crash-site");
     assert!(
         f[0].title_plain
             .contains("com.a.export.StatementExportService.exportInMemory"),
@@ -294,7 +295,7 @@ fn database_result_names_the_calling_code() {
         &[(h, 0)],
     );
     let d = b.open();
-    let f = of(d.findings(), "full-buffering");
+    let f = of(&d.findings(), "full-buffering");
     assert_eq!(f.len(), 1);
     assert!(
         f[0].title_plain.ends_with(
@@ -334,7 +335,7 @@ fn database_result_shared_with_a_pool_still_names_the_calling_code() {
     b.root(sub::ROOT_JNI_GLOBAL, l1);
     b.thread(t, 1, &[(app, "exportInMemory")], &[(rs, 0)]);
     let d = b.open();
-    let f = of(d.findings(), "full-buffering");
+    let f = of(&d.findings(), "full-buffering");
     assert_eq!(f.len(), 1);
     assert!(
         f[0].title_plain
@@ -377,7 +378,7 @@ fn per_thread_objects_of_a_thread_pool_are_not_churn() {
         }
     }
     let d = b.open();
-    assert!(of(d.findings(), "client-churn").is_empty());
+    assert!(of(&d.findings(), "client-churn").is_empty());
 }
 
 #[test]
@@ -428,7 +429,7 @@ fn thread_local_on_pooled_thread() {
     let t = b.instance(thread_c, &[name, map]);
     b.thread(t, 7, &[], &[]);
     let d = b.open();
-    let f = of(d.findings(), "thread-local");
+    let f = of(&d.findings(), "thread-local");
     assert_eq!(f.len(), 1);
     // The serial tells several such findings apart without printing the (heap-data) name.
     assert!(
@@ -484,11 +485,11 @@ fn per_key_duplication_needs_few_distinct_keys() {
         b.open()
     };
     let d = build(false);
-    let f = of(d.findings(), "per-key-duplication");
+    let f = of(&d.findings(), "per-key-duplication");
     assert_eq!(f.len(), 1);
     assert_eq!(f[0].id, "per-key-duplication:com.a.Line.customerId");
     assert!(!f[0].title_plain.contains("c-1"), "values are heap data");
-    assert!(of(build(true).findings(), "per-key-duplication").is_empty());
+    assert!(of(&build(true).findings(), "per-key-duplication").is_empty());
 }
 
 #[test]
@@ -509,8 +510,8 @@ fn client_churn_needs_many_instances() {
         }
         b.open()
     };
-    assert_eq!(of(build(60).findings(), "client-churn").len(), 1);
-    assert!(of(build(3).findings(), "client-churn").is_empty());
+    assert_eq!(of(&build(60).findings(), "client-churn").len(), 1);
+    assert!(of(&build(3).findings(), "client-churn").is_empty());
 }
 
 #[test]
@@ -541,13 +542,13 @@ fn engine_waste_reports_each_kind() {
         b.instance(list_c, &[e, 0]);
     }
     let d = b.open();
-    let ids: Vec<&str> = of(d.findings(), "engine-waste")
-        .iter()
-        .map(|f| f.id.as_str())
+    let ids: Vec<String> = of(&d.findings(), "engine-waste")
+        .into_iter()
+        .map(|f| f.id)
         .collect();
     assert_eq!(ids.len(), 3, "{ids:?}");
     for k in ["duplicate-strings", "empty-collections", "boxed-primitives"] {
-        assert!(ids.contains(&format!("engine-waste:{k}").as_str()), "{k}");
+        assert!(ids.contains(&format!("engine-waste:{k}")), "{k}");
     }
 }
 
@@ -583,10 +584,10 @@ fn equal_counts_in_one_package_look_like_churn() {
         b.open()
     };
     let d = build(3);
-    let f = of(d.findings(), "client-churn");
+    let f = of(&d.findings(), "client-churn");
     assert_eq!(f.len(), 1);
     assert_eq!(f[0].id, "client-churn:com.a.http:60");
-    assert!(of(build(2).findings(), "client-churn").is_empty());
+    assert!(of(&build(2).findings(), "client-churn").is_empty());
 }
 
 #[test]
@@ -602,7 +603,7 @@ fn many_small_captured_outers_add_up() {
         b.root(sub::ROOT_JNI_GLOBAL, inner);
     }
     let d = b.open();
-    let f = of(d.findings(), "captured-outer");
+    let f = of(&d.findings(), "captured-outer");
     assert_eq!(f.len(), 1);
     assert!(f[0].retained_bytes >= 20 * (128 << 10));
 }
@@ -624,7 +625,7 @@ fn strings_sharing_one_array_are_not_waste() {
     }
     let d = b.open();
     assert!(
-        of(d.findings(), "engine-waste")
+        of(&d.findings(), "engine-waste")
             .iter()
             .all(|f| f.id != "engine-waste:duplicate-strings")
     );
@@ -647,7 +648,7 @@ fn byte_stream_held_on_a_buffering_stack_is_reported_once() {
     let s = b.instance(baos, &[big, 0]);
     let t = b.instance(thread_c, &[0]);
     b.thread(t, 1, &[(baos, "toByteArray"), (app, "export")], &[(s, 1)]);
-    assert_eq!(of(b.open().findings(), "full-buffering").len(), 1);
+    assert_eq!(of(&b.open().findings(), "full-buffering").len(), 1);
 }
 
 #[test]
@@ -692,7 +693,7 @@ fn waste_findings_are_high() {
         b.instance(str_c, &[a, 0]);
     }
     let d = b.open();
-    let f = of(d.findings(), "engine-waste");
+    let f = of(&d.findings(), "engine-waste");
     assert!(!f.is_empty());
     assert!(
         f.iter()
@@ -995,11 +996,11 @@ fn static_collection_and_suspect_merge() {
     let d = static_map_dump().open();
     let r = d.findings();
     assert!(
-        of(r, "suspect").is_empty(),
+        of(&r, "suspect").is_empty(),
         "{:?}",
         r.findings.iter().map(|f| &f.id).collect::<Vec<_>>()
     );
-    let f = of(r, "static-collection");
+    let f = of(&r, "static-collection");
     assert_eq!(f.len(), 1);
     assert_eq!(f[0].confidence, Confidence::High);
     assert_eq!(f[0].confidence_why, WHY_HIGH_MERGED);
@@ -1081,7 +1082,7 @@ fn lists_dump(n: usize, size: u64, cap: usize) -> crate::HeapDump {
 }
 
 fn waste_ids(d: &crate::HeapDump) -> Vec<String> {
-    of(d.findings(), "engine-waste")
+    of(&d.findings(), "engine-waste")
         .iter()
         .map(|f| f.id.clone())
         .collect()
@@ -1090,7 +1091,7 @@ fn waste_ids(d: &crate::HeapDump) -> Vec<String> {
 #[test]
 fn underfilled_lists_and_maps_are_waste() {
     let d = lists_dump(400, 1, 1000);
-    let f = of(d.findings(), "engine-waste");
+    let f = of(&d.findings(), "engine-waste");
     let u = f
         .iter()
         .find(|f| f.id == "engine-waste:underfilled-collections")

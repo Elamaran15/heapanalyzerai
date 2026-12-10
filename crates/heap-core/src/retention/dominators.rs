@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::ClassRetained;
 use super::graph::{Graph, ROOT};
-use super::scratch::{MmapVec, Scratch};
+use super::scratch::{Arr, MmapVec, Scratch};
 use crate::HeapDump;
 use crate::error::{HeapError, Result};
 
@@ -43,9 +43,9 @@ pub enum Phase {
 
 pub(crate) struct DomGraph {
     /// node -> preorder; `u32::MAX` = unreachable; `pre[ROOT] = 0`.
-    pub pre: Vec<u32>,
+    pub pre: Arr<u32>,
     /// By preorder; `idom[0] = 0`.
-    pub idom: Vec<u32>,
+    pub idom: Arr<u32>,
     /// preorder -> node, len = reachable.
     pub vertex: MmapVec<u32>,
     /// By preorder, len = reachable + 1.
@@ -56,6 +56,48 @@ pub(crate) struct DomGraph {
     pub dangling: u64,
     #[allow(dead_code)] // held only to keep the map files alive; last, so maps drop first
     scratch: Scratch,
+}
+
+impl DomGraph {
+    /// From arrays mapped out of a saved analysis.
+    pub(crate) fn loaded(
+        pre: Arr<u32>,
+        idom: Arr<u32>,
+        vertex: MmapVec<u32>,
+        pred_off: MmapVec<u64>,
+        pred: MmapVec<u32>,
+        dangling: u64,
+    ) -> Result<DomGraph> {
+        Ok(DomGraph {
+            pre,
+            idom,
+            vertex,
+            pred_off,
+            pred,
+            dangling,
+            scratch: Scratch::new()?,
+        })
+    }
+}
+
+impl Sizes {
+    /// From arrays mapped out of a saved analysis.
+    pub(crate) fn loaded(
+        retained: Arr<u64>,
+        dom_off: MmapVec<u64>,
+        dom_child: MmapVec<u32>,
+        class_rows: Vec<ClassRetained>,
+        reachable_bytes: u64,
+    ) -> Result<Sizes> {
+        Ok(Sizes {
+            retained,
+            dom_off,
+            dom_child,
+            class_rows,
+            reachable_bytes,
+            scratch: Scratch::new()?,
+        })
+    }
 }
 
 pub(crate) fn build_graph(
@@ -250,8 +292,8 @@ pub(crate) fn build_graph(
     pred.release(0..pred.len());
     pred_off.release(0..n + 1);
     Ok(DomGraph {
-        pre,
-        idom,
+        pre: Arr::Owned(pre),
+        idom: Arr::Owned(idom),
         vertex,
         pred_off,
         pred,
@@ -287,7 +329,7 @@ fn eval(v: u32, ancestor: &mut [u32], label: &mut [u32], semi: &[u32], stack: &m
 
 pub(crate) struct Sizes {
     /// By preorder; `retained[0]` = reachable total.
-    pub retained: Vec<u64>,
+    pub retained: Arr<u64>,
     /// By preorder, len = reachable + 1.
     pub dom_off: MmapVec<u64>,
     /// Child preorder numbers; each list sorted by retained desc, then node number asc.
@@ -425,7 +467,7 @@ pub(crate) fn build_sizes(
 
     Ok(Sizes {
         reachable_bytes: retained.first().copied().unwrap_or(0),
-        retained,
+        retained: Arr::Owned(retained),
         dom_off,
         dom_child,
         class_rows,
@@ -720,7 +762,7 @@ mod tests {
         d.set_size_model(crate::size::SizeModel::UNCOMPRESSED_64);
         // Graph and DomGraph read only file layout, never the size model.
         let (g2, dg2) = build(&d);
-        assert_eq!(dg.idom, dg2.idom);
+        assert_eq!(*dg.idom, *dg2.idom);
         assert!(retained_of(&g2, &d, &dg2, &sizes(&g2, &d, &dg2), a) > before);
     }
 

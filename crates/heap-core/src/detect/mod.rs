@@ -3,7 +3,7 @@
 
 pub(crate) mod fixes;
 mod locks;
-mod rules;
+pub(crate) mod rules;
 mod suspects;
 
 use std::collections::HashSet;
@@ -20,7 +20,7 @@ pub use fixes::FixGuidance;
 /// Recorded in every export (FR-RPT-10); bump when a detector changes what it reports.
 pub const DETECTOR_VERSION: u32 = 4;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Severity {
     Critical,
@@ -30,7 +30,7 @@ pub enum Severity {
 }
 
 /// How sure the engine is that a finding names what holds the memory. Never changes severity or order.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Confidence {
     High,
@@ -68,7 +68,7 @@ pub(crate) fn sampled(f: &mut Finding) {
 }
 
 /// One step of a GC-root route; no object id, because a route stands for many objects.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, serde::Deserialize)]
 pub struct RouteHop {
     pub class_name: String,
     /// The field in the previous hop that points here; None on the root hop.
@@ -78,7 +78,7 @@ pub struct RouteHop {
 }
 
 /// A fact a finding rests on, pointing at something the UI can open.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, serde::Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Citation {
     Object {
@@ -119,11 +119,12 @@ pub enum Citation {
     },
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, serde::Deserialize)]
 pub struct Finding {
     /// Stable fingerprint: detector plus what it found.
     pub id: String,
-    pub detector: &'static str,
+    #[serde(deserialize_with = "crate::state::interned::str")]
+    pub detector: crate::state::interned::Text,
     pub severity: Severity,
     pub title_plain: String,
     pub title_expert: String,
@@ -136,7 +137,7 @@ pub struct Finding {
     pub confidence_why: String,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RunStatus {
     Ok,
@@ -144,15 +145,16 @@ pub enum RunStatus {
     TimedOut,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, serde::Deserialize)]
 pub struct DetectorRun {
-    pub detector: &'static str,
+    #[serde(deserialize_with = "crate::state::interned::str")]
+    pub detector: crate::state::interned::Text,
     pub status: RunStatus,
     pub ms: u64,
     pub message: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, serde::Deserialize)]
 pub struct FindingReport {
     /// Most severe first, then largest.
     pub findings: Vec<Finding>,
@@ -250,11 +252,22 @@ fn panic_text(p: Box<dyn std::any::Any + Send>) -> String {
 }
 
 pub(crate) fn run(d: &HeapDump, detectors: &[(&'static str, DetectorFn)]) -> FindingReport {
+    run_budgeted(d, detectors, BUDGET)
+}
+
+/// Long enough for every detector on a large dump under memory pressure: for work off the screens' path.
+pub(crate) const PATIENT: Duration = Duration::from_secs(20 * 60);
+
+pub(crate) fn run_budgeted(
+    d: &HeapDump,
+    detectors: &[(&'static str, DetectorFn)],
+    budget: Duration,
+) -> FindingReport {
     // The retention build is engine code, not a detector, but it must not take the analysis down either.
     let reachable = catch_unwind(AssertUnwindSafe(|| d.retention_summary()))
         .map_err(panic_text)
         .and_then(|r| r.map(|s| s.reachable_bytes).map_err(|e| e.to_string()));
-    run_with(d, detectors, BUDGET, reachable)
+    run_with(d, detectors, budget, reachable)
 }
 
 pub(crate) fn run_with(
@@ -434,8 +447,21 @@ fn merge(ctx: &Ctx, findings: Vec<Finding>) -> Vec<Finding> {
 
 impl HeapDump {
     /// Every detector's findings, computed once per size model.
-    pub fn findings(&self) -> &FindingReport {
-        self.findings_cache.get_or_init(|| run(self, rules::ALL))
+    pub fn findings(&self) -> std::sync::Arc<FindingReport> {
+        if let Some(f) = self
+            .findings_cache
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+        {
+            return f.clone();
+        }
+        let f = std::sync::Arc::new(run(self, rules::ALL));
+        let mut c = self
+            .findings_cache
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
+        c.get_or_insert(f).clone()
     }
 }
 

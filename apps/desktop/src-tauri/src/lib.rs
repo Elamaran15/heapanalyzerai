@@ -250,7 +250,30 @@ fn write_cache(
     let mut stamp = heap_ingest::sidecar::stamp_of(path, settings)?;
     stamp.full_sha = card.sha256.clone();
     let summary = serde_json::to_value(cache::build(dump, card))?;
-    heap_ingest::sidecar::write(&cache_dir(path, &stamp, ws_root), &stamp, &summary)
+    let dir = cache_dir(path, &stamp, ws_root);
+    // The whole analysis too, so a reopen is complete at once. Not for archives: the state points into the
+    // extracted file, not the one the user opened. Best effort: without it, a reopen falls back to the summary.
+    if dump.retention_ready()
+        && dump.path() == path
+        && let Err(e) = dump.save_state(&dir)
+    {
+        eprintln!("full analysis not saved: {e}");
+    }
+    heap_ingest::sidecar::write(&dir, &stamp, &summary)
+}
+
+/// The dump's workspace from the path index the full open keeps, so a reopen never hashes the whole dump to find it.
+fn known_workspace(path: &Path, root: &Path) -> Option<Workspace> {
+    let sha = heap_ingest::reuse::lookup(root, path)?;
+    Workspace::open(root, &sha).ok()
+}
+
+/// The whole saved analysis of an unchanged dump, if there is one; call after a summary hit.
+fn open_state_for(path: &Path, state: &AppState, root: &Path) -> Option<HeapDump> {
+    let stamp = heap_ingest::sidecar::stamp_of(path, cache_settings(state, root)).ok()?;
+    HeapDump::open_state(path, &cache_dir(path, &stamp, root))
+        .ok()
+        .flatten()
 }
 
 /// Best effort, off the open's path: a cache that can't be written only costs the next open its speed.
@@ -352,75 +375,6 @@ fn install_live(
     let _ = tx.send(Some(dump));
 }
 
-/// The bar only moves forward: stages that report several phases restart their own counts.
-#[derive(Default)]
-struct Rising(std::sync::atomic::AtomicU64);
-
-impl Rising {
-    fn next(&self, pct: u64) -> u64 {
-        self.0.fetch_max(pct, Ordering::Relaxed).max(pct)
-    }
-}
-
-/// One percentage across the background open's stages, weighted by how long each takes on a large dump.
-fn background_pct(stage: &str, done: u64, total: u64) -> u64 {
-    let (from, span) = match stage {
-        "checking" => (0, 14),
-        "extracting" | "hashing" | "reading" => (14, 14),
-        "indexing" | "threads" | "sizes" => (28, 25),
-        "retention" => (53, 45),
-        _ => (98, 2),
-    };
-    from + (span * done.min(total)).checked_div(total).unwrap_or(0)
-}
-
-/// The full open behind a cached reopen, on its own thread, under the same cancel flag as the open.
-fn open_in_background(
-    app: tauri::AppHandle,
-    path: PathBuf,
-    cancel: Arc<AtomicBool>,
-    ch: tauri::ipc::Channel<Progress>,
-    tx: LiveSender,
-) {
-    std::thread::spawn(move || {
-        let state = app.state::<AppState>();
-        // A replaced job keeps running until its next cancel check; its progress must not reach the new session.
-        let rising = Rising::default();
-        let send = |p: Progress| {
-            if state.is_current(&cancel) {
-                let pct = rising.next(background_pct(p.stage, p.done, p.total));
-                let _ = ch.send(Progress::named("background", pct, 100));
-            }
-        };
-        let root = privacy::workspace::root();
-        let progress = |s, d, t| send(Progress::stage(s, d, t));
-        let opts = IngestOptions {
-            root: &root,
-            ram: RamInfo::current(),
-            limits: Limits::default(),
-            free_disk: heap_ingest::reuse::free_disk(&root),
-            progress: &progress,
-            cancel: &cancel,
-        };
-        let ok = match heap_ingest::open(&path, &opts) {
-            Ok(o) if prepare(&o.dump, &send, &cancel).is_ok() => {
-                install_live(&state, &cancel, o.dump, Some((o.card, o.workspace)), tx);
-                true
-            }
-            Ok(_) => false,
-            Err(e) => {
-                eprintln!("background open failed: {}", e.title);
-                false
-            }
-        };
-        // Failed while still current: the summary stays on screen, and the status bar says the rest won't come.
-        if state.is_current(&cancel) {
-            let stage = if ok { "done" } else { "background_failed" };
-            let _ = ch.send(Progress::named(stage, 1, 1));
-        }
-    });
-}
-
 /// The session ends (delete): stop any background open or cache write and drop what the screens were showing.
 fn forget_session(state: &AppState) {
     state.begin_job();
@@ -453,18 +407,40 @@ async fn open_dump(
     let cancel = state.begin_job();
     let path = PathBuf::from(path);
     let (a, p, flag) = (app.clone(), path.clone(), cancel.clone());
+    // Only a complete saved analysis opens at once; anything less is a full open behind the progress screen,
+    // so the screens never show a half-loaded heap.
     let hit = blocking(move || {
         let state = a.state::<AppState>();
-        Ok(open_cached(&p, &state, &flag, &privacy::workspace::root()))
+        let root = privacy::workspace::root();
+        let Some(dump) = open_state_for(&p, &state, &root) else {
+            return Ok(None);
+        };
+        Ok(open_cached(&p, &state, &flag, &root).map(|(report, tx)| (report, tx, dump)))
     })
     .await?;
-    if let Some((report, tx)) = hit {
-        open_in_background(app, path, cancel, on_progress, tx);
+    if let Some((report, tx, dump)) = hit {
+        let card = state
+            .summary
+            .lock()
+            .unwrap()
+            .as_ref()
+            .and_then(|s| serde_json::from_value::<DumpCard>(s.card.clone()).ok());
+        let ws = known_workspace(&path, &privacy::workspace::root());
+        install_live(&state, &cancel, dump, card.map(|c| (c, ws)), tx);
+        let _ = on_progress.send(Progress::named("done", 1, 1));
         return Ok(report);
     }
-    let (flag, p, ch) = (cancel.clone(), path.clone(), on_progress.clone());
+    let (flag, p, ch, a) = (
+        cancel.clone(),
+        path.clone(),
+        on_progress.clone(),
+        app.clone(),
+    );
     let opened = blocking(move || {
         let root = privacy::workspace::root();
+        // Findings read the "your code" list, and are saved with the analysis: set it before they are computed.
+        let set = a.state::<AppState>().sources.lock().unwrap().clone();
+        let (pkgs, _) = effective_packages(&load_settings(&root).app_packages, set.as_deref());
         let progress = |s, d, t| {
             let _ = ch.send(Progress::stage(s, d, t));
         };
@@ -477,6 +453,7 @@ async fn open_dump(
             cancel: &flag,
         };
         let opened = heap_ingest::open(&p, &opts).map_err(|e| error_json(&e))?;
+        opened.dump.set_app_packages(pkgs);
         prepare(&opened.dump, &|p| drop(ch.send(p)), &flag)?;
         Ok(opened)
     })
@@ -971,7 +948,7 @@ async fn list_source_files(
         return Ok(vec![]);
     };
     blocking(move || {
-        let fields = cited_fields(dump.findings());
+        let fields = cited_fields(&dump.findings());
         Ok(set.tree(
             dump.line_facts(),
             &fields,
@@ -1445,7 +1422,7 @@ fn render_export(
     let findings = dump.findings();
     let values = match format {
         Format::Csv => dump.export_values(
-            &report::cited_objects(findings),
+            &report::cited_objects(&findings),
             report::masks_values(preset),
         ),
         _ => vec![],
@@ -1454,7 +1431,7 @@ fn render_export(
     let input = report::Input {
         summary: &summary,
         crash: crash.as_ref(),
-        findings,
+        findings: &findings,
         values: &values,
         mask_all: load_settings(&workspace::root()).mask_all,
         ai,
@@ -1879,6 +1856,45 @@ mod tests {
     }
 
     #[test]
+    fn reopen_with_saved_state_is_complete_at_once() {
+        use heap_core::retention::testdump::DumpBuilder;
+        let mut b = DumpBuilder::new(8);
+        b.class("java/lang/Object", 0, 0, &[], &[]);
+        let a = b.prim_array(8, 64);
+        b.root(0x01, a);
+        let root = std::env::temp_dir().join(format!("state-hit-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let p = root.join("app.hprof");
+        std::fs::write(&p, b.bytes()).unwrap();
+        let d = heap_core::HeapDump::open(&p).unwrap();
+        d.build_retention(&|_, _, _| {}).unwrap();
+        let st = AppState::default();
+        write_cache(&d, &test_card(), &p, &root, cache_settings(&st, &root)).unwrap();
+        let job = st.begin_job();
+        assert!(open_cached(&p, &st, &job, &root).is_some());
+        let full = open_state_for(&p, &st, &root).expect("the saved state loads");
+        assert!(full.retention_ready());
+        // The workspace (AI analysis, chat) comes from the path index, not from hashing the whole dump again.
+        let sha = "ab".repeat(32);
+        heap_ingest::reuse::remember(&root, &p, &sha).unwrap();
+        assert_eq!(known_workspace(&p, &root).map(|w| w.key), Some(sha));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn reopen_without_saved_state_falls_back() {
+        // A cache from before the whole analysis was saved: summary and stamp only.
+        let (root, p) = cached_dump("nostate");
+        std::fs::remove_dir_all(root.join("app.hprof.heapai").join("state")).unwrap();
+        let st = AppState::default();
+        let job = st.begin_job();
+        assert!(open_cached(&p, &st, &job, &root).is_some());
+        assert!(open_state_for(&p, &st, &root).is_none());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
     fn app_packages_answers_before_and_after_the_swap() {
         let (root, p) = cached_dump("pkgs");
         let st = Arc::new(AppState::default());
@@ -2012,19 +2028,6 @@ mod tests {
     }
 
     #[test]
-    fn background_progress_never_goes_back() {
-        let r = Rising::default();
-        assert_eq!(r.next(40), 40);
-        assert_eq!(r.next(97), 97);
-        assert_eq!(
-            r.next(53),
-            97,
-            "a phase that restarts its count does not move the bar back"
-        );
-        assert_eq!(r.next(99), 99);
-    }
-
-    #[test]
     fn a_miss_or_a_mask_change_is_not_a_hit() {
         let (root, p) = cached_dump("miss");
         let st = AppState::default();
@@ -2044,14 +2047,6 @@ mod tests {
         remove_cache(&p, &root).unwrap();
         assert!(!root.join("app.hprof.heapai").exists());
         let _ = std::fs::remove_dir_all(&root);
-    }
-
-    #[test]
-    fn background_progress_runs_once_from_0_to_100() {
-        assert_eq!(background_pct("checking", 0, 10), 0);
-        assert!(background_pct("reading", 10, 10) <= background_pct("indexing", 0, 10));
-        assert!(background_pct("indexing", 10, 10) <= background_pct("retention", 0, 10));
-        assert_eq!(background_pct("detectors", 1, 1), 100);
     }
 
     fn source_set(files: &[&str]) -> SourceSet {
