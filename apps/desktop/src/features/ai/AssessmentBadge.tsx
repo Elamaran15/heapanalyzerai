@@ -6,6 +6,7 @@ import { isUnavailable } from "../../ipc/queries";
 import type { AiCite, AiClaim, AiLabel, Assessment } from "../../ipc/types";
 import { Claim } from "../../ui/Claim";
 import { Tag } from "../../ui/Tag";
+import { classOf } from "../code/classOf";
 import "./ai.css";
 
 export const LABEL_TEXT: Record<AiLabel, string> = { "likely-real": "likely real", "likely-by-design": "likely by design", "needs-more-info": "needs more info" };
@@ -61,7 +62,8 @@ function nav(c: AiCite): NavTarget | null {
     case "object": return { object: c.id };
     case "thread": return { thread: c.serial };
     case "frame": return { thread: c.serial, frame: c.index };
-    case "code": return { file: c.file, line: c.line };
+    // The Code screen reads `file` as a class and opens `path` as the file.
+    case "code": return { file: classOf(c.file), line: c.line, path: c.file };
     default: return null;
   }
 }

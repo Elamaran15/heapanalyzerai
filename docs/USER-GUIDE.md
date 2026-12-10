@@ -24,7 +24,7 @@ The desktop app must be **running** for the MCP server to work, because you appr
 
 ### 2.1 As a user (installer, Windows)
 
-1. Download the installer from a release (§2.5), or build it yourself: `target/release/bundle/nsis/Heap-Analyzer AI_0.2.0_x64-setup.exe` (in the repository root). It is produced by `pnpm tauri build`; see §2.3.
+1. Download the installer from a release (§2.5), or build it yourself: `target/release/bundle/nsis/Heap-Analyzer AI_0.3.0_x64-setup.exe` (in the repository root). It is produced by `pnpm tauri build`; see §2.3.
 2. Run it and start **Heap-Analyzer AI** from the Start menu.
 3. Windows 11 already has the WebView2 runtime the app needs.
 

@@ -13,7 +13,7 @@ import { AiReport } from "./AiReport";
 
 afterEach(cleanup);
 
-const code = { kind: "code" as const, file: "a/Cache.java", line: 20 };
+const code = { kind: "code" as const, file: "svc/src/main/java/com/x/Cache.java", line: 20 };
 const claim = (text: string, citations: AiAnalysis["summary"][0]["citations"] = [code]) => ({ text, kind: "observed" as const, citations });
 const analysis: AiAnalysis = {
   summary: [claim("The cache holds most of the heap.")],
@@ -49,7 +49,8 @@ test("each issue shows where, why, code flow and fix, with heap text as text, an
 test("a citation opens its view", () => {
   const go = show();
   fireEvent.click(screen.getAllByRole("button", { name: /Cache\.java:20/ })[0]);
-  expect(go).toHaveBeenCalledWith({ file: "a/Cache.java", line: 20 });
+  // The Code screen reads `file` as a class and `path` as the file to open.
+  expect(go).toHaveBeenCalledWith({ file: "com.x.Cache", line: 20, path: "svc/src/main/java/com/x/Cache.java" });
 });
 
 test("the Markdown view shows the exact text, and Download saves it", async () => {

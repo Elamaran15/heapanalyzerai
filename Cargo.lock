@@ -19,7 +19,7 @@ dependencies = [
 
 [[package]]
 name = "ai-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "heap-core",
  "keyring",
@@ -491,7 +491,7 @@ dependencies = [
 
 [[package]]
 name = "code-index"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "rayon",
  "serde",
@@ -2546,7 +2546,7 @@ dependencies = [
 
 [[package]]
 name = "heap-analyzer-ai"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "ai-core",
  "code-index",
@@ -2564,7 +2564,7 @@ dependencies = [
 
 [[package]]
 name = "heap-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "flate2",
  "memmap2",
@@ -2578,7 +2578,7 @@ dependencies = [
 
 [[package]]
 name = "heap-ingest"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "apple-native-keyring-store",
  "flate2",
@@ -2598,7 +2598,7 @@ dependencies = [
 
 [[package]]
 name = "heapai"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "ai-core",
  "anyhow",
@@ -4012,7 +4012,7 @@ checksum = "925383efa346730478fb4838dbe9137d2a47675ad789c546d150a6e1dd4ab31c"
 
 [[package]]
 name = "privacy"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "regex",
  "rusqlite",
@@ -4184,7 +4184,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "report"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "heap-core",
  "privacy",
