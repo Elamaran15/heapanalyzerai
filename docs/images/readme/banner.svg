@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="Heap-Analyzer AI. OutOfMemoryError? Find the line.">
+  <title>Heap-Analyzer AI: OutOfMemoryError? Find the line.</title>
+  <!-- Animated with CSS only (GitHub shows SVG through an img tag: no scripts, no web fonts). -->
+  <style>
+    text { font-family: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, Menlo, monospace; }
+    .brand { font-size: 64px; font-weight: 800; fill: #1d1b18; letter-spacing: -2px; }
+    .chip { font-size: 46px; font-weight: 800; fill: #1d1b18; }
+    .tag { font-size: 30px; font-weight: 700; fill: #3f4c2b; opacity: 0; }
+    .t1 { animation: cycle 12s infinite 0s; } .t2 { animation: cycle 12s infinite 4s; } .t3 { animation: cycle 12s infinite 8s; }
+    @keyframes cycle { 0% { opacity: 0; transform: translateY(14px); } 4%, 30% { opacity: 1; transform: translateY(0); } 34%, 100% { opacity: 0; transform: translateY(-10px); } }
+    .b1 { animation: drift1 14s ease-in-out infinite alternate; } .b2 { animation: drift2 17s ease-in-out infinite alternate; }
+    @keyframes drift1 { to { transform: translate(120px, 30px); } } @keyframes drift2 { to { transform: translate(-140px, -24px); } }
+    .caret { animation: blink 1s steps(1) infinite; } @keyframes blink { 50% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .t1, .b1, .b2, .caret { animation: none; } .t1 { opacity: 1; } .t2, .t3 { animation: none; } }
+  </style>
+  <defs>
+    <clipPath id="card"><rect width="1200" height="300" rx="28"/></clipPath>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="55"/></filter>
+  </defs>
+  <g clip-path="url(#card)">
+    <rect width="1200" height="300" fill="#f4ebe0"/>
+    <circle class="b1" cx="300" cy="60" r="170" fill="#cfe3b2" filter="url(#soft)" opacity=".9"/>
+    <circle class="b2" cx="960" cy="250" r="190" fill="#e4dcfa" filter="url(#soft)" opacity=".95"/>
+    <circle cx="80" cy="300" r="140" fill="#f3d6bf" filter="url(#soft)" opacity=".8"/>
+  </g>
+  <rect x=".75" y=".75" width="1198.5" height="298.5" rx="27.25" fill="none" stroke="#d9cfc2" stroke-width="1.5"/>
+  <text class="brand" x="80" y="140">Heap-Analyzer</text>
+  <rect x="610" y="88" width="92" height="64" rx="14" fill="#cfe3b2"/>
+  <text class="chip" x="629" y="137">AI</text>
+  <g>
+    <text class="tag t1" x="82" y="218">OutOfMemoryError? Find the line.</text>
+    <text class="tag t2" x="82" y="218">Which thread. What filled it. Which line.</text>
+    <text class="tag t3" x="82" y="218">On your computer. AI only if you ask.</text>
+  </g>
+  <rect class="caret" x="82" y="236" width="20" height="5" rx="2" fill="#3f4c2b"/>
+</svg>

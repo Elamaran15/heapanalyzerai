@@ -1,18 +1,21 @@
 <div align="center">
 
-# Heap-Analyzer AI
+<img src="docs/images/readme/banner.svg" alt="Heap-Analyzer AI: OutOfMemoryError? Find the line." width="900">
 
-**Find out why your Java application ran out of memory — on your own computer, linked to your own code.**
+**Find out why your Java application ran out of memory, on your own computer, linked to your own code.**
 
 [![CI](https://github.com/Elamaran15/heapanalyzerai/actions/workflows/ci.yml/badge.svg)](https://github.com/Elamaran15/heapanalyzerai/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Elamaran15/heapanalyzerai?include_prereleases)](https://github.com/Elamaran15/heapanalyzerai/releases)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 ![Platform](https://img.shields.io/badge/desktop-Windows%20%7C%20macOS-informational)
 ![Engine](https://img.shields.io/badge/engine-Rust-orange)
+![Network](https://img.shields.io/badge/network%20port-none-3f4c2b)
 
-[Download](#install) · [Quick start](#quick-start) · [Features](#features) · [Build from source](#build-from-source) · [User guide](docs/USER-GUIDE.md) · [Contributing](CONTRIBUTING.md)
+[Download](#install) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Features](#features) · [Build from source](#build-from-source) · [User guide](docs/USER-GUIDE.md) · [Contributing](CONTRIBUTING.md)
 
-<img src="docs/images/story.png" alt="The incident story: which thread ran out of memory, what it was doing, and the biggest problems found" width="900">
+<img src="docs/images/readme/demo.gif" alt="Open a heap dump with your source code, see which thread ran out of memory and what filled it, then jump to the exact line" width="900">
+
+<sub>A real 3.6 GB dump: open it, read the cause, land on the line.</sub>
 
 </div>
 
@@ -24,7 +27,42 @@ AI agent you already use (Claude Code, Codex, Cursor…) can query a dump.
 **Your dump never leaves your machine.** The app opens no network port, starts in offline mode, and AI is optional:
 nothing is sent unless you connect an AI and approve exactly what goes out.
 
+> [!TIP]
+> **New in 0.3.0:** reopening a dump loads the whole saved analysis, every screen complete, in seconds. Code links in
+> the AI report now open the cited file at the cited line, and dialogs open centred.
+> [All releases](https://github.com/Elamaran15/heapanalyzerai/releases)
+
+## How it works
+
+<p align="center">
+<img src="docs/images/readme/how-it-works.svg" alt="A heap dump is read by the Rust engine; leak detectors rank findings; with your source code they become an incident story that points at the line. Optionally your AI explains it: you approve what is sent, and every claim is checked against the dump." width="900">
+</p>
+
+1. **Open a dump** (`.hprof`, `.gz`, `.zip`, `.tar.gz`) and, if you like, your source code: a folder, a git repository or an archive.
+2. **The engine reads every object** on your computer and the leak detectors rank what is holding the memory.
+3. **The incident story** names the thread that ran out of memory, what filled it, and the line in your code.
+4. **AI is optional.** Connect one and it explains the findings and how to fix them. You approve what is sent, and the engine checks every claim it makes against the dump.
+
 ## Features
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/readme/cause.gif" alt="The incident story highlights the thread that ran out of memory and the 2.0 GB database result that filled it"></td>
+<td width="50%"><img src="docs/images/readme/code.gif" alt="Clicking the crashed frame opens the source at the allocating line, next to the frame's values"></td>
+</tr>
+<tr>
+<td><b>Find the cause.</b> The thread that crashed, the frame that was allocating, and the objects responsible, in one readable page.</td>
+<td><b>Jump to the line.</b> Frames open in a Monaco editor at the allocating line, with the frame's values beside it.</td>
+</tr>
+<tr>
+<td><img src="docs/images/readme/consent.gif" alt="Before anything is sent, a dialog shows what will go to the AI: summaries, redacted or full values, the token estimate and the budget"></td>
+<td><img src="docs/images/readme/report.gif" alt="The AI report tags each claim Observed or Inferred; clicking its code link opens the cited line"></td>
+</tr>
+<tr>
+<td><b>Approve what is sent.</b> Pick summaries, redacted or full values and see the cost before anything leaves. Cancel and nothing was sent.</td>
+<td><b>AI claims you can check.</b> Each claim is tagged Observed or Inferred, checked against the dump, and links to the code it cites.</td>
+</tr>
+</table>
 
 | | |
 |---|---|
@@ -37,6 +75,10 @@ nothing is sent unless you connect an AI and approve exactly what goes out.
 | **Fast reopen** | The first open saves the whole analysis next to the dump; opening it again loads it complete in seconds, every screen included. |
 | **Reports** | Sanitised HTML and Markdown for GitHub, Azure DevOps, Linear or Jira. |
 | **CLI and MCP** | `heapai analyze` for terminals and CI; `heapai mcp` exposes read-only tools to any MCP client. |
+
+<details>
+<summary><b>More screens</b>: threads, flow map, memory, findings and fast reopen</summary>
+<br>
 
 <table>
 <tr>
@@ -64,6 +106,8 @@ nothing is sent unless you connect an AI and approve exactly what goes out.
 <td align="center">A 3.6 GB dump reopened complete in about 10 seconds (first open: about 35 minutes on an 8 GB laptop)</td>
 </tr>
 </table>
+
+</details>
 
 ## Install
 
@@ -112,7 +156,11 @@ chmod +x heapai-macos-arm64 && xattr -d com.apple.quarantine heapai-macos-arm64
 ./heapai-macos-arm64 analyze app.hprof
 ```
 
-**How the macOS build is tested.** Every pull request runs the Rust and UI tests and the linter on a macOS runner.
+<details>
+<summary><b>How the macOS build is tested</b></summary>
+<br>
+
+Every pull request runs the Rust and UI tests and the linter on a macOS runner.
 Every release also smoke-tests the files it is about to publish, on macOS:
 
 - `heapai-macos-arm64`, and `heapai-macos-x64` under Rosetta, analyze a synthetic dump and must report its exact object
@@ -122,6 +170,8 @@ Every release also smoke-tests the files it is about to publish, on macOS:
   below comes from that check.
 
 <img src="docs/images/macos.png" alt="Heap-Analyzer AI on macOS, launched from the release .dmg, showing the incident story for a synthetic dump" width="600">
+
+</details>
 
 ### CLI only (Windows, macOS, Linux)
 
